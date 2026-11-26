@@ -36,6 +36,27 @@ const getTransactionStatus = betaZodTool({
   },
 });
 
+// 模拟的处理规则：由人事先审核，Claude 只能转述，不能自己编
+const guidance: Record<string, string> = {
+  pending_too_long: "通常 1–3 个工作日内完成；超过 3 个工作日仍在处理中，请联系客服。",
+  payment_failed: "失败的交易不会扣款；若已显示扣款，3–5 个工作日内自动退回。确认余额后可重新付款。",
+  unrecognised: "立刻在 App 里冻结卡片，并联系客服报告；任何人问你要密码或验证码都不要给。",
+};
+
+const getBankGuidance = betaZodTool({
+  name: "get_bank_guidance",
+  description: "Return the bank's approved guidance for one type of problem: a pending payment that takes too long; a failed payment; a transaction the user does not recognise. " +
+  "Use it when the user asks what they should do, after you have looked up the transaction with get_transaction_status. " +
+  "Only repeat the returned guidance; do not add any advice on your own." , 
+  inputSchema: z.object({
+    issue_type: z.enum(["pending_too_long", "payment_failed", "unrecognised"]).describe("The type of problem the user has"),
+  }),
+  run: async ({ issue_type }) => {
+    console.log(`  [工具] get_bank_guidance(${issue_type})`);
+    return JSON.stringify({ issue_type, guidance: guidance[issue_type] });
+  },
+});
+
 const question = process.argv[2] ?? "我的交易 T1002 现在是什么状态？";
 console.log(`用户：${question}`);
 
@@ -45,7 +66,7 @@ const finalMessage = await client.beta.messages.toolRunner({
   max_iterations: 5, // 最多循环 5 轮，防止无限调用
   thread: false, // 不用服务器暂存对话：每次都把完整对话发过去
   system: "你是一家银行的客服助手。只根据工具返回的数据回答，查不到就如实告诉用户，不要编造。始终用中文回答问题。",
-  tools: [getTransactionStatus],
+  tools: [getTransactionStatus,getBankGuidance],
   messages: [{ role: "user", content: question }],
 });
 
