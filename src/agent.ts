@@ -60,7 +60,7 @@ const getBankGuidance = betaZodTool({
 const question = process.argv[2] ?? "我的交易 T1002 现在是什么状态？";
 console.log(`用户：${question}`);
 
-const finalMessage = await client.beta.messages.toolRunner({
+const runner = client.beta.messages.toolRunner({
   model: "claude-haiku-5-5",
   max_tokens: 2000,
   max_iterations: 5, // 最多循环 5 轮，防止无限调用
@@ -70,7 +70,27 @@ const finalMessage = await client.beta.messages.toolRunner({
   messages: [{ role: "user", content: question }],
 });
 
+let round = 0;
+let toolCalls = 0;
+let inputTokens = 0;
+let outputTokens = 0;
+
+for await (const message of runner) {
+  round++;
+  inputTokens += message.usage.input_tokens;
+  outputTokens += message.usage.output_tokens;
+  console.log(`[第 ${round} 轮] stop_reason = ${message.stop_reason}`);
+  for (const block of message.content) {
+    if (block.type === "tool_use") {
+      toolCalls++;
+      console.log(`  → Claude 请求调用 ${block.name}(${JSON.stringify(block.input)})`);
+    }
+  }
+}
+
+const finalMessage = await runner.done();
 for (const block of finalMessage.content) {
   if (block.type === "text") console.log(`助手：${block.text}`);
 }
-console.log("用量：", finalMessage.usage);
+console.log(`停止原因：${finalMessage.stop_reason}`);
+console.log(`共 ${round} 轮请求，调用工具 ${toolCalls} 次，输入 ${inputTokens} token，输出 ${outputTokens} token`);
