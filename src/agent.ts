@@ -59,7 +59,7 @@ const getBankGuidance = betaZodTool({
 });
 
 const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-const history: Anthropic.Beta.Messages.BetaMessageParam[] = []; // 程序替 Claude 保管的对话记录
+let history: Anthropic.Beta.Messages.BetaMessageParam[] = []; // 程序替 Claude 保管的对话记录
 
 while (true) {
   const question = await rl.question("\n你：");
@@ -98,11 +98,17 @@ while (true) {
   for (const block of finalMessage.content) {
     if (block.type === "text") console.log(`助手：${block.text}`);
   }
-  history.push({ role: "assistant", content: finalMessage.content });
+
+  history = [...runner.params.messages];
+  
 
   console.log(`停止原因：${finalMessage.stop_reason}`);
   console.log(`共 ${round} 轮请求，调用工具 ${toolCalls} 次，输入 ${inputTokens} token，输出 ${outputTokens} token`);
   console.log(`[记忆] history 里现在有 ${history.length} 条消息`);
+  for (const m of history) {
+  const parts = Array.isArray(m.content) ? m.content.map((b) => b.type).join(" + ") : "text";
+  console.log(`  ${m.role}: ${parts}`);
+}
 }
 
 rl.close();
