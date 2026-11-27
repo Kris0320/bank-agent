@@ -24,9 +24,9 @@ const transactions: Record<string, { amount: number; payee: string; status: stri
 const getTransactionStatus = betaZodTool({
   name: "get_transaction_status",
   description:
-    "Look up one bank transaction by its ID (for example T1001) and return its amount, payee, status and date. Use it whenever the user asks about a specific transaction.",
+    "Look up one bank transaction by its ID (for example T1001) and return its amount, payee, status and date. Use it whenever the user asks about a specific transaction. Pass the ID exactly as the user wrote it; never correct, complete or guess an ID.",
   inputSchema: z.object({
-    id: z.string().describe("The transaction ID, e.g. T1001"),
+    id: z.string().regex(/^T\d{4}$/, "Invalid ID format: must be T followed by 4 digits").describe("The transaction ID, e.g. T1001"),
   }),
   run: async ({ id }) => {
     console.log(`  [工具] get_transaction_status(${id})`); // 让你看到工具真的被调用了
