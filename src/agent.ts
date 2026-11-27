@@ -9,6 +9,7 @@ import Anthropic from "@anthropic-ai/sdk";
 
 import { betaZodTool } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
+import * as readline from "node:readline/promises";
 
 const client = new Anthropic(); // 自动读取 ANTHROPIC_API_KEY
 
@@ -57,40 +58,51 @@ const getBankGuidance = betaZodTool({
   },
 });
 
-const question = process.argv[2] ?? "我的交易 T1002 现在是什么状态？";
-console.log(`用户：${question}`);
+const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+const history: Anthropic.Beta.Messages.BetaMessageParam[] = []; // 程序替 Claude 保管的对话记录
 
-const runner = client.beta.messages.toolRunner({
-  model: "claude-haiku-5-5",
-  max_tokens: 2000,
-  max_iterations: 5, // 最多循环 5 轮，防止无限调用
-  thread: false, // 不用服务器暂存对话：每次都把完整对话发过去
-  system: "你是一家银行的客服助手。只根据工具返回的数据回答，查不到就如实告诉用户，不要编造。始终用中文回答问题。",
-  tools: [getTransactionStatus,getBankGuidance],
-  messages: [{ role: "user", content: question }],
-});
+while (true) {
+  const question = await rl.question("\n你：");
+  if (question === "exit") break;
+  history.push({ role: "user", content: question });
 
-let round = 0;
-let toolCalls = 0;
-let inputTokens = 0;
-let outputTokens = 0;
+  const runner = client.beta.messages.toolRunner({
+    model: "claude-haiku-5-5",
+    max_tokens: 2000,
+    max_iterations: 5,
+    thread: false,
+    system: "你是一家银行的客服助手。只根据工具返回的数据回答，查不到就如实告诉用户，不要编造。始终用中文回答问题。",
+    tools: [getTransactionStatus, getBankGuidance],
+    messages: history,
+  });
 
-for await (const message of runner) {
-  round++;
-  inputTokens += message.usage.input_tokens;
-  outputTokens += message.usage.output_tokens;
-  console.log(`[第 ${round} 轮] stop_reason = ${message.stop_reason}`);
-  for (const block of message.content) {
-    if (block.type === "tool_use") {
-      toolCalls++;
-      console.log(`  → Claude 请求调用 ${block.name}(${JSON.stringify(block.input)})`);
+  let round = 0;
+  let toolCalls = 0;
+  let inputTokens = 0;
+  let outputTokens = 0;
+
+  for await (const message of runner) {
+    round++;
+    inputTokens += message.usage.input_tokens;
+    outputTokens += message.usage.output_tokens;
+    console.log(`[第 ${round} 轮] stop_reason = ${message.stop_reason}`);
+    for (const block of message.content) {
+      if (block.type === "tool_use") {
+        toolCalls++;
+        console.log(`  → Claude 请求调用 ${block.name}(${JSON.stringify(block.input)})`);
+      }
     }
   }
+
+  const finalMessage = await runner.done();
+  for (const block of finalMessage.content) {
+    if (block.type === "text") console.log(`助手：${block.text}`);
+  }
+  history.push({ role: "assistant", content: finalMessage.content });
+
+  console.log(`停止原因：${finalMessage.stop_reason}`);
+  console.log(`共 ${round} 轮请求，调用工具 ${toolCalls} 次，输入 ${inputTokens} token，输出 ${outputTokens} token`);
+  console.log(`[记忆] history 里现在有 ${history.length} 条消息`);
 }
 
-const finalMessage = await runner.done();
-for (const block of finalMessage.content) {
-  if (block.type === "text") console.log(`助手：${block.text}`);
-}
-console.log(`停止原因：${finalMessage.stop_reason}`);
-console.log(`共 ${round} 轮请求，调用工具 ${toolCalls} 次，输入 ${inputTokens} token，输出 ${outputTokens} token`);
+rl.close();
