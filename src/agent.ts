@@ -1,4 +1,4 @@
-import { ProxyAgent, setGlobalDispatcher } from 'undici';
+import { ProxyAgent, setGlobalDispatcher } from "undici";
 
 const proxyUrl = process.env.PROXY_URL;
 if (proxyUrl) {
@@ -14,43 +14,99 @@ import * as readline from "node:readline/promises";
 const client = new Anthropic(); // 自动读取 ANTHROPIC_API_KEY
 
 // 模拟数据：只用来练习，不是真实的银行数据
-const transactions: Record<string, { amount: number; payee: string; status: string; date: string }> = {
-  T1001: { amount: 120.5, payee: "Tesco", status: "completed", date: "2026-11-08" },
-  T1002: { amount: 2400, payee: "Landlord Ltd", status: "pending", date: "2026-11-10" },
-  T1003: { amount: 59.99, payee: "Online Shop", status: "failed", date: "2026-11-09" },
+const transactions: Record<
+  string,
+  { amount: number; payee: string; status: string; date: string }
+> = {
+  T1001: {
+    amount: 120.5,
+    payee: "Tesco",
+    status: "completed",
+    date: "2026-11-08",
+  },
+  T1002: {
+    amount: 2400,
+    payee: "Landlord Ltd",
+    status: "pending",
+    date: "2026-11-10",
+  },
+  T1003: {
+    amount: 59.99,
+    payee: "Online Shop",
+    status: "failed",
+    date: "2026-11-09",
+  },
 };
-
+// 这一个问题里已经查过的结果：同样的编号不再真的去查
+const lookedUp = new Map<string, string>();
 // 第一个工具：按交易编号查状态
 const getTransactionStatus = betaZodTool({
   name: "get_transaction_status",
   description:
     "Look up one bank transaction by its ID (for example T1001) and return its amount, payee, status and date. Use it whenever the user asks about a specific transaction. Pass the ID exactly as the user wrote it; never correct, complete or guess an ID.",
   inputSchema: z.object({
-    id: z.string().regex(/^T\d{4}$/, "Invalid ID format: must be T followed by 4 digits").describe("The transaction ID, e.g. T1001"),
+    id: z
+      .string()
+      .regex(/^T\d{4}$/, "Invalid ID format: must be T followed by 4 digits")
+      .describe("The transaction ID, e.g. T1001"),
   }),
   run: async ({ id }) => {
     console.log(`  [工具] get_transaction_status(${id})`); // 让你看到工具真的被调用了
+    if (lookedUp.has(id)) {
+      console.log(`  [重复] ${id} 这一轮已经查过，直接返回上次的结果`);
+      return lookedUp.get(id)!;
+    }
     if (id === "T5000") throw new Error("Transaction service timed out"); // 模拟系统故障
+    if (id === "T4000") {
+      // 模拟数据冲突：两个系统的记录不一致
+      const result = JSON.stringify({
+        id,
+        error: "conflict",
+        core_system: {
+          status: "completed",
+          amount: 300,
+          payee: "Utility Co",
+          date: "2026-11-12",
+        },
+        reconciliation_system: {
+          status: "pending",
+          amount: 300,
+          payee: "Utility Co",
+          date: "2026-11-12",
+        },
+      });
+      lookedUp.set(id, result);
+      return result;
+    }
     const tx = transactions[id];
-    if (!tx) return JSON.stringify({ error: "not_found", id });
-    return JSON.stringify({ id, ...tx });
+    const result = tx
+      ? JSON.stringify({ id, ...tx })
+      : JSON.stringify({ error: "not_found", id });
+    lookedUp.set(id, result);
+    return result;
   },
 });
 
 // 模拟的处理规则：由人事先审核，Claude 只能转述，不能自己编
 const guidance: Record<string, string> = {
-  pending_too_long: "通常 1–3 个工作日内完成；超过 3 个工作日仍在处理中，请联系客服。",
-  payment_failed: "失败的交易不会扣款；若已显示扣款，3–5 个工作日内自动退回。确认余额后可重新付款。",
-  unrecognised: "立刻在 App 里冻结卡片，并联系客服报告；任何人问你要密码或验证码都不要给。",
+  pending_too_long:
+    "通常 1–3 个工作日内完成；超过 3 个工作日仍在处理中，请联系客服。",
+  payment_failed:
+    "失败的交易不会扣款；若已显示扣款，3–5 个工作日内自动退回。确认余额后可重新付款。",
+  unrecognised:
+    "立刻在 App 里冻结卡片，并联系客服报告；任何人问你要密码或验证码都不要给。",
 };
 
 const getBankGuidance = betaZodTool({
   name: "get_bank_guidance",
-  description: "Return the bank's approved guidance for one type of problem: a pending payment that takes too long; a failed payment; a transaction the user does not recognise. " +
-  "Use it when the user asks what they should do, after you have looked up the transaction with get_transaction_status. " +
-  "Only repeat the returned guidance; do not add any advice on your own." , 
+  description:
+    "Return the bank's approved guidance for one type of problem: a pending payment that takes too long; a failed payment; a transaction the user does not recognise. " +
+    "Use it when the user asks what they should do, after you have looked up the transaction with get_transaction_status. " +
+    "Only repeat the returned guidance; do not add any advice on your own.",
   inputSchema: z.object({
-    issue_type: z.enum(["pending_too_long", "payment_failed", "unrecognised"]).describe("The type of problem the user has"),
+    issue_type: z
+      .enum(["pending_too_long", "payment_failed", "unrecognised"])
+      .describe("The type of problem the user has"),
   }),
   run: async ({ issue_type }) => {
     console.log(`  [工具] get_bank_guidance(${issue_type})`);
@@ -58,20 +114,25 @@ const getBankGuidance = betaZodTool({
   },
 });
 
-const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+const rl = readline.createInterface({
+  input: process.stdin,
+  output: process.stdout,
+});
 let history: Anthropic.Beta.Messages.BetaMessageParam[] = []; // 程序替 Claude 保管的对话记录
 
 while (true) {
   const question = await rl.question("\n你：");
   if (question === "exit") break;
   history.push({ role: "user", content: question });
+  lookedUp.clear();
 
   const runner = client.beta.messages.toolRunner({
     model: "claude-haiku-5-5",
     max_tokens: 2000,
     max_iterations: 5,
     thread: false,
-    system: "你是一家银行的客服助手。只根据工具返回的数据回答，查不到就如实告诉用户，不要编造。始终用中文回答问题。",
+    system:
+      "你是一家银行的客服助手。只根据工具返回的数据回答，查不到就如实告诉用户，不要编造。始终用中文回答问题。",
     tools: [getTransactionStatus, getBankGuidance],
     messages: history,
   });
@@ -89,7 +150,9 @@ while (true) {
     for (const block of message.content) {
       if (block.type === "tool_use") {
         toolCalls++;
-        console.log(`  → Claude 请求调用 ${block.name}(${JSON.stringify(block.input)})`);
+        console.log(
+          `  → Claude 请求调用 ${block.name}(${JSON.stringify(block.input)})`,
+        );
       }
     }
   }
@@ -100,15 +163,18 @@ while (true) {
   }
 
   history = [...runner.params.messages];
-  
 
   console.log(`停止原因：${finalMessage.stop_reason}`);
-  console.log(`共 ${round} 轮请求，调用工具 ${toolCalls} 次，输入 ${inputTokens} token，输出 ${outputTokens} token`);
+  console.log(
+    `共 ${round} 轮请求，调用工具 ${toolCalls} 次，输入 ${inputTokens} token，输出 ${outputTokens} token`,
+  );
   console.log(`[记忆] history 里现在有 ${history.length} 条消息`);
   for (const m of history) {
-  const parts = Array.isArray(m.content) ? m.content.map((b) => b.type).join(" + ") : "text";
-  console.log(`  ${m.role}: ${parts}`);
-}
+    const parts = Array.isArray(m.content)
+      ? m.content.map((b) => b.type).join(" + ")
+      : "text";
+    console.log(`  ${m.role}: ${parts}`);
+  }
 }
 
 rl.close();
