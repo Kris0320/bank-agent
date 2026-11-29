@@ -163,9 +163,16 @@ while (true) {
     if (block.type === "text") console.log(`助手：${block.text}`);
   }
 
+  const hitLimit = finalMessage.stop_reason === "tool_use";
   history = [...runner.params.messages];
-
-  console.log(`停止原因：${finalMessage.stop_reason}`);
+  if (hitLimit) {
+    const apology = "抱歉，这个问题暂时无法完成，请稍后再试或联系人工客服。";
+    history.push({ role: "assistant", content: apology });
+    console.log(`助手：${apology}`);
+  }
+  console.log(
+    `停止原因：${hitLimit ? "达到最多轮数上限" : finalMessage.stop_reason}`,
+  );
   console.log(
     `共 ${round} 轮请求，调用工具 ${toolCalls} 次，输入 ${inputTokens} token，输出 ${outputTokens} token`,
   );
