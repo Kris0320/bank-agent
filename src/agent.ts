@@ -51,11 +51,12 @@ const getTransactionStatus = betaZodTool({
       .describe("The transaction ID, e.g. T1001"),
   }),
   run: async ({ id }) => {
-    console.log(`  [工具] get_transaction_status(${id})`); // 让你看到工具真的被调用了
     if (lookedUp.has(id)) {
       console.log(`  [重复] ${id} 这一轮已经查过，直接返回上次的结果`);
       return lookedUp.get(id)!;
     }
+    console.log(`  [工具] get_transaction_status(${id})`); // 让你看到工具真的被调用了
+
     if (id === "T5000") throw new Error("Transaction service timed out"); // 模拟系统故障
     if (id === "T4000") {
       // 模拟数据冲突：两个系统的记录不一致
