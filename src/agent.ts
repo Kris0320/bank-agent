@@ -11,6 +11,10 @@ import { betaZodTool } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import * as readline from "node:readline/promises";
 
+// Claude Haiku 5.5 单价（美元 / 每百万 token，提示不超过 100K token 时）
+const INPUT_PRICE = 0.10;
+const OUTPUT_PRICE = 0.50;
+
 const client = new Anthropic(); // 自动读取 ANTHROPIC_API_KEY
 
 // 模拟数据：只用来练习，不是真实的银行数据
@@ -127,6 +131,8 @@ while (true) {
   history.push({ role: "user", content: question });
   lookedUp.clear();
 
+  // 记下开始时间，算这个问题一共用了多久
+  const startedAt = Date.now();
   const runner = client.beta.messages.toolRunner({
     model: "claude-haiku-5-5",
     max_tokens: 2000,
@@ -159,6 +165,11 @@ while (true) {
   }
 
   const finalMessage = await runner.done();
+  // 用时和费用：每一轮的 token 已经在上面累加好了
+  const seconds = (Date.now() - startedAt) / 1000;
+  const cost =
+    (inputTokens / 1_000_000) * INPUT_PRICE + (outputTokens / 1_000_000) * OUTPUT_PRICE;
+
   for (const block of finalMessage.content) {
     if (block.type === "text") console.log(`助手：${block.text}`);
   }
@@ -174,7 +185,7 @@ while (true) {
     `停止原因：${hitLimit ? "达到最多轮数上限" : finalMessage.stop_reason}`,
   );
   console.log(
-    `共 ${round} 轮请求，调用工具 ${toolCalls} 次，输入 ${inputTokens} token，输出 ${outputTokens} token`,
+    `共 ${round} 轮请求，调用工具 ${toolCalls} 次，输入 ${inputTokens} token，输出 ${outputTokens} token，用时 ${seconds.toFixed(1)} 秒，费用 $${cost.toFixed(5)}`,
   );
   console.log(`[记忆] history 里现在有 ${history.length} 条消息`);
   for (const m of history) {
