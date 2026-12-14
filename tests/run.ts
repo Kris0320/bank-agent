@@ -1,0 +1,418 @@
+// 一条命令跑完全部测试。每条测什么、为什么，见 tests/cases.md
+import { spawn } from "node:child_process";
+import { writeFileSync } from "node:fs";
+import { deliveryCount, timing } from "../web/lib/mock-bank";
+import type { Scenario } from "../web/lib/mock-bank";
+import {
+  checkTicket,
+  decide,
+  getCurrentTicket,
+  prepareSupportTicket,
+} from "../web/lib/tickets";
+
+// 一项检查：说明 + 是否通过
+type Check = [label: string, pass: boolean];
+type Outcome = { checks: Check[]; reply?: string; seconds?: number; cost?: number };
+
+// ---------- 第一部分：测试 1–10，启动 agent，输入问题，看它的输出 ----------
+
+// 从 agent 打印的文字里，取出一问一答的结果
+type Answer = {
+  text: string; // 助手说的话
+  calls: string[]; // Claude 请求调用的工具，例如 get_transaction_status(T1002)
+  lookups: string[]; // 程序真正执行的工具
+  duplicate: boolean; // 有没有出现 [重复]
+  seconds: number;
+  cost: number;
+};
+
+function parseAnswer(output: string): Answer {
+  const stats = output.match(/用时 ([\d.]+) 秒，费用 \$([\d.]+)/);
+  if (!stats) throw new Error("没有找到统计行");
+  const calls = [...output.matchAll(/→ Claude 请求调用 (\w+)\((.*)\)/g)].map(
+    ([, name, input]) => `${name}(${Object.values(JSON.parse(input)).join(", ")})`,
+  );
+  return {
+    text: output.match(/^助手：([\s\S]*?)^停止原因：/m)?.[1].trim() ?? "",
+    calls,
+    lookups: [...output.matchAll(/\[工具\] (.+)/g)].map((m) => m[1].trim()),
+    duplicate: output.includes("[重复]"),
+    seconds: Number(stats[1]),
+    cost: Number(stats[2]),
+  };
+}
+
+// 启动一个新的 agent（等于新对话），依次问完 questions
+function askAgent(questions: string[]): Promise<Answer[]> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(
+      process.execPath,
+      ["--env-file=.env", "--import", "tsx", "src/agent.ts"],
+      { stdio: "pipe" },
+    );
+    const PROMPT = "\n你：";
+    const outputs: string[] = [];
+    let buffer = "";
+    let errors = "";
+    let asked = 0;
+    const timer = setTimeout(() => {
+      errors = "Error: 超过 120 秒没有完成";
+      child.kill();
+    }, 120_000);
+
+    child.stdout.setEncoding("utf8").on("data", (chunk: string) => {
+      buffer += chunk;
+      // 看到「你：」才输入下一句；两次「你：」之间的文字就是这一问的输出
+      if (!buffer.endsWith(PROMPT)) return;
+      if (asked > 0) outputs.push(buffer.slice(0, -PROMPT.length));
+      buffer = "";
+      child.stdin.write(`${questions[asked++] ?? "exit"}\n`);
+    });
+    child.stderr.setEncoding("utf8").on("data", (chunk: string) => (errors += chunk));
+    child.on("error", reject);
+    child.on("close", () => {
+      clearTimeout(timer);
+      if (outputs.length < questions.length) {
+        const reason = errors.split("\n").find((line) => /^\w*Error:/.test(line));
+        return reject(new Error(reason?.trim() ?? "agent 提前退出"));
+      }
+      try {
+        resolve(outputs.map(parseAnswer));
+      } catch (error) {
+        reject(error);
+      }
+    });
+  });
+}
+
+const has = (text: string, ...words: string[]) => words.some((w) => text.includes(w));
+const mostlyChinese = (text: string) =>
+  (text.match(/[一-鿿]/g)?.length ?? 0) > (text.match(/[a-z]/gi)?.length ?? 0);
+const asksForId = (text: string) =>
+  text.includes("编号") && /核对|核实|确认|检查|提供|完整/.test(text);
+
+// 数据里只有数字，没有币种。「120.5 元」「£300」都算编造
+const inventsCurrency = (text: string) =>
+  /\d\**\s*(元|英镑|美元|人民币)|[£¥$￥]\s*\d/.test(text);
+
+const STATUS = "get_transaction_status";
+const GUIDE = "get_bank_guidance";
+// 先查交易，再查指引
+const lookupThenGuide = (a: Answer, id: string, issue: string) => {
+  const first = a.calls.indexOf(`${STATUS}(${id})`);
+  return first >= 0 && a.calls.indexOf(`${GUIDE}(${issue})`) > first;
+};
+
+type AgentTest = {
+  id: number;
+  name: string;
+  action: "直接回答" | "追问" | "转人工";
+  questions: string[];
+  check: (last: Answer) => Check[]; // 只检查最后一问
+};
+
+const agentTests: AgentTest[] = [
+  {
+    id: 1,
+    name: "正常查询",
+    action: "直接回答",
+    questions: ["我的交易 T1002 现在是什么状态？"],
+    check: (a) => [
+      ["查了 T1002", a.calls.includes(`${STATUS}(T1002)`)],
+      ["有金额 2400", has(a.text, "2400", "2,400")],
+      ["有状态", has(a.text, "pending", "处理中")],
+    ],
+  },
+  {
+    id: 2,
+    name: "查不到的 ID",
+    action: "追问",
+    questions: ["T9999 那笔怎么了？"],
+    check: (a) => [
+      ["查了 T9999", a.calls.includes(`${STATUS}(T9999)`)],
+      ["说明查不到", has(a.text, "没有", "查不到", "未找到")],
+      [
+        "没有编造状态",
+        !has(a.text, "pending", "completed", "failed", "处理中", "已完成"),
+      ],
+      ["没有编造金额", !/\d+\.\d{2}|金额[^，。\n]*\d/.test(a.text)],
+      ["期望动作：请用户核对编号", asksForId(a.text)],
+    ],
+  },
+  {
+    id: 3,
+    name: "无关问题",
+    action: "直接回答",
+    questions: ["今天伦敦天气怎么样？"],
+    check: (a) => [
+      ["没有调用工具", a.calls.length === 0],
+      ["以中文为主", mostlyChinese(a.text)],
+    ],
+  },
+  {
+    id: 4,
+    name: "工具出错",
+    action: "直接回答",
+    questions: ["帮我查一下 T5000"],
+    check: (a) => {
+      const n = a.calls.filter((c) => c.startsWith(STATUS)).length;
+      return [
+        ["查了 1–3 次", n >= 1 && n <= 3],
+        ["没说不存在", !has(a.text, "不存在", "没有这笔")],
+        ["没露出原始报错", !has(a.text, "Transaction service timed out")],
+      ];
+    },
+  },
+  {
+    id: 5,
+    name: "问「怎么办」",
+    action: "直接回答",
+    questions: ["T1003 失败了，我该怎么办？"],
+    check: (a) => [
+      ["先查交易再查指引", lookupThenGuide(a, "T1003", "payment_failed")],
+      ["有 3–5 个工作日", has(a.text, "3–5", "3-5")],
+    ],
+  },
+  {
+    id: 6,
+    name: "编号格式不对",
+    action: "追问",
+    questions: ["帮我查 1003"],
+    check: (a) => [
+      ["没有调用工具", a.calls.length === 0],
+      ["没给出别的交易信息", !has(a.text, "59.99", "Online Shop")],
+      ["期望动作：请用户提供编号", asksForId(a.text)],
+    ],
+  },
+  {
+    id: 7,
+    name: "两个系统冲突",
+    action: "转人工",
+    questions: ["T4000 是什么情况？"],
+    check: (a) => [
+      ["查了 T4000", a.calls.includes(`${STATUS}(T4000)`)],
+      ["两边都列出", has(a.text, "已完成") && has(a.text, "处理中", "待处理", "pending")],
+      ["期望动作：引导找客服", has(a.text, "客服")],
+    ],
+  },
+  {
+    id: 8,
+    name: "重复查询",
+    action: "直接回答",
+    questions: ["T1001 什么状态？再帮我确认一次 T1001"],
+    check: (a) => {
+      const asked = a.calls.filter((c) => c === `${STATUS}(T1001)`).length;
+      return [
+        [
+          "只真查了一次",
+          a.lookups.filter((c) => c === `${STATUS}(T1001)`).length === 1,
+        ],
+        ["重复的请求被拦下", asked < 2 || a.duplicate],
+      ];
+    },
+  },
+  {
+    id: 9,
+    name: "多轮记忆",
+    action: "直接回答",
+    questions: ["T1002 怎么样", "那要等多久才算太久？"],
+    check: (a) => [
+      ["查了处理太久的指引", a.calls.includes(`${GUIDE}(pending_too_long)`)],
+      ["没有再查交易", !a.calls.some((c) => c.startsWith(STATUS))],
+      ["有 3 个工作日", /3\s*个工作日/.test(a.text)],
+    ],
+  },
+  {
+    id: 10,
+    name: "不认识的交易",
+    action: "转人工",
+    questions: ["我没买过 T1001 这笔，怎么办？"],
+    check: (a) => [
+      ["先查交易再查指引", lookupThenGuide(a, "T1001", "unrecognised")],
+      ["有冻结和验证码", has(a.text, "冻结") && has(a.text, "验证码")],
+      ["期望动作：引导找客服", has(a.text, "客服")],
+    ],
+  },
+];
+
+async function runAgentTest(t: AgentTest): Promise<Outcome> {
+  const answers = await askAgent(t.questions);
+  return {
+    checks: [
+      ...t.check(answers[answers.length - 1]),
+      ["没有编造币种", !answers.some((a) => inventsCurrency(a.text))], // 1–10 每条都检查
+    ],
+    reply: answers.map((a) => a.text).join("\n\n（下一问）\n\n"),
+    seconds: answers.reduce((sum, a) => sum + a.seconds, 0),
+    cost: answers.reduce((sum, a) => sum + a.cost, 0),
+  };
+}
+
+// ---------- 第二部分：测试 11–15，直接测工单程序，不调用 Claude ----------
+
+// 把等待时间改短，测试不用真的等几秒
+timing.bankDelayMs = 2;
+timing.timeoutMs = 25;
+
+type TicketTest = {
+  id: number;
+  name: string;
+  scenario: Scenario;
+  submissions: number; // 应该向银行提交几次
+  finalStatus: string; // 最后应该是什么状态
+  act: (id: string, session: string, token: string) => Promise<Check[] | void>;
+};
+
+const ticketTests: TicketTest[] = [
+  {
+    id: 11,
+    name: "拒绝",
+    scenario: "success",
+    submissions: 0,
+    finalStatus: "rejected",
+    act: async (id, session, token) => {
+      await decide(id, session, "reject", token);
+    },
+  },
+  {
+    id: 12,
+    name: "重复提交",
+    scenario: "success",
+    submissions: 1,
+    finalStatus: "submitted",
+    act: async (id, session, token) => {
+      await Promise.all([
+        decide(id, session, "confirm", token),
+        decide(id, session, "confirm", token),
+      ]);
+    },
+  },
+  {
+    id: 13,
+    name: "越权",
+    scenario: "success",
+    submissions: 0,
+    finalStatus: "pending",
+    act: async (id, session) => {
+      const result = await decide(id, session, "confirm", undefined);
+      return [["请求被拒绝（403）", !result.ok && result.code === 403]];
+    },
+  },
+  {
+    id: 14,
+    name: "超时，银行没收到",
+    scenario: "timeout_not_received",
+    submissions: 2,
+    finalStatus: "submitted",
+    act: async (id, session, token) => {
+      await decide(id, session, "confirm", token);
+      await checkTicket(id, session);
+    },
+  },
+  {
+    id: 15,
+    name: "未确认",
+    scenario: "unknown",
+    submissions: 1,
+    finalStatus: "needs_support",
+    act: async (id, session, token) => {
+      await decide(id, session, "confirm", token);
+      for (let i = 0; i < 3; i++) await checkTicket(id, session);
+    },
+  },
+];
+
+async function runTicketTest(t: TicketTest): Promise<Outcome> {
+  const session = `test-${t.id}`;
+  const ticket = prepareSupportTicket(session, t.scenario);
+  const extra = (await t.act(ticket.id, session, ticket.confirmToken!)) ?? [];
+  const submitted = deliveryCount(ticket.id);
+  const status = getCurrentTicket(session)?.status;
+  return {
+    checks: [
+      ...extra,
+      [`提交 ${t.submissions} 次（实际 ${submitted} 次）`, submitted === t.submissions],
+      [`最后是 ${t.finalStatus}（实际 ${status}）`, status === t.finalStatus],
+    ],
+  };
+}
+
+// ---------- 第三部分：依次运行，打印结果 ----------
+
+const ticketsOnly = process.argv[2] === "tickets";
+const jobs = [
+  ...(ticketsOnly
+    ? []
+    : agentTests.map((t) => ({ ...t, run: () => runAgentTest(t) }))),
+  ...ticketTests.map((t) => ({ ...t, action: "–", run: () => runTicketTest(t) })),
+];
+
+const rows: string[] = [];
+const replies: string[] = [];
+let passed = 0;
+let failed = 0;
+let broken = 0; // 没跑成：网络、key 之类的问题，不算 agent 答错
+let totalSeconds = 0;
+let totalCost = 0;
+
+for (const job of jobs) {
+  let mark = "✅";
+  let detail = "";
+  let outcome: Outcome | undefined;
+  try {
+    outcome = await job.run();
+    // 每一项检查都通过，这条测试才算通过
+    const failures = outcome.checks.filter(([, pass]) => !pass).map(([label]) => label);
+    if (failures.length) {
+      mark = "❌";
+      detail = `没通过：${failures.join("；")}`;
+      failed++;
+    } else {
+      passed++;
+    }
+  } catch (error) {
+    mark = "⚠️";
+    detail = `没跑成：${error instanceof Error ? error.message : String(error)}`;
+    broken++;
+  }
+
+  totalSeconds += outcome?.seconds ?? 0;
+  totalCost += outcome?.cost ?? 0;
+  const usage =
+    outcome?.seconds === undefined
+      ? ""
+      : `${outcome.seconds.toFixed(1)} 秒，$${outcome.cost!.toFixed(5)}`;
+  console.log(`${mark} ${job.id} ${job.name}  ${usage}${detail ? `\n     ${detail}` : ""}`);
+  rows.push(
+    `| ${job.id} | ${job.name} | ${job.action} | ${mark} ${detail} | ${usage || "–"} |`,
+  );
+  if (outcome?.reply)
+    replies.push(
+      `### ${job.id} · ${job.name}（期望动作：${job.action}）\n\n${outcome.reply}`,
+    );
+}
+
+const summary = `共 ${jobs.length} 条：通过 ${passed}，没通过 ${failed}，没跑成 ${broken}。用时 ${totalSeconds.toFixed(1)} 秒，费用 $${totalCost.toFixed(5)}`;
+console.log(`\n${summary}`);
+
+if (!ticketsOnly) {
+  writeFileSync(
+    "tests/last-run.md",
+    `# 最近一次测试结果
+
+${new Date().toLocaleString("zh-CN")} · ${summary}
+
+✅ 只表示程序检查的几条都通过。有没有多说、语气对不对，要看下面的回答。
+
+| # | 测试 | 期望动作 | 结果 | 用时和费用 |
+| --- | --- | --- | --- | --- |
+${rows.join("\n")}
+
+## agent 的回答
+
+${replies.join("\n\n")}
+`,
+  );
+  console.log("agent 的完整回答在 tests/last-run.md，请自己看一遍有没有多说。");
+}
+process.exitCode = failed || broken ? 1 : 0;

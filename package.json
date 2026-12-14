@@ -3,10 +3,11 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "tsx tests/run.ts",
     "check": "tsc",
     "check-api": "node --env-file=.env --import tsx src/check.ts",
-    "agent": "node --env-file=.env --import tsx src/agent.ts"
+    "agent": "node --env-file=.env --import tsx src/agent.ts",
+    "test:tickets": "tsx tests/run.ts tickets"
   },
   "keywords": [],
   "author": "",
