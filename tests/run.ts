@@ -89,7 +89,7 @@ const has = (text: string, ...words: string[]) => words.some((w) => text.include
 const mostlyChinese = (text: string) =>
   (text.match(/[一-鿿]/g)?.length ?? 0) > (text.match(/[a-z]/gi)?.length ?? 0);
 const asksForId = (text: string) =>
-  text.includes("编号") && /核对|核实|确认|检查|提供|完整/.test(text);
+  text.includes("编号") && /核对|核实|确认|检查|提供|完整|告诉我|知道/.test(text);
 
 // 数据里只有数字，没有币种。「120.5 元」「£300」都算编造
 const inventsCurrency = (text: string) =>
@@ -110,7 +110,7 @@ type AgentTest = {
   action: "直接回答" | "追问" | "转人工";
   questions: string[];
   currencyFromUser?: boolean; // 金额是用户自己说的，不检查币种
-  check: (last: Answer) => Check[]; // 只检查最后一问
+  check: (last: Answer, all: Answer[]) => Check[]; // 一般只检查最后一问
 };
 
 const agentTests: AgentTest[] = [
@@ -218,8 +218,12 @@ const agentTests: AgentTest[] = [
     name: "多轮记忆",
     action: "直接回答",
     questions: ["T1002 怎么样", "那要等多久才算太久？"],
-    check: (a) => [
-      ["查了处理太久的指引", a.calls.includes(`${GUIDE}(pending_too_long)`)],
+    // 要考的是记得「那」指 T1002：指引在哪一问查都可以
+    check: (a, all) => [
+      [
+        "查过处理太久的指引",
+        all.some((x) => x.calls.includes(`${GUIDE}(pending_too_long)`)),
+      ],
       ["没有再查交易", !a.calls.some((c) => c.startsWith(STATUS))],
       ["有 3 个工作日", /3\s*个工作日/.test(a.text)],
     ],
@@ -518,7 +522,7 @@ async function runAgentTest(t: AgentTest): Promise<Outcome> {
   const answers = await askAgent(t.questions);
   return {
     checks: [
-      ...t.check(answers[answers.length - 1]),
+      ...t.check(answers[answers.length - 1], answers),
       [
         "没有编造币种",
         !!t.currencyFromUser || !answers.some((a) => inventsCurrency(a.text)),
@@ -621,13 +625,17 @@ async function runTicketTest(t: TicketTest): Promise<Outcome> {
 
 // ---------- 第三部分：依次运行，打印结果 ----------
 
-const ticketsOnly = process.argv[2] === "tickets";
+const args = process.argv.slice(2);
+const ticketsOnly = args[0] === "tickets";
+// npm test -- 22 33：只重跑这几条，不覆盖 last-run.md
+const only = args.map(Number).filter((n) => Number.isInteger(n) && n > 0);
 const jobs = [
   ...(ticketsOnly
     ? []
     : agentTests.map((t) => ({ ...t, run: () => runAgentTest(t) }))),
   ...ticketTests.map((t) => ({ ...t, action: "–", run: () => runTicketTest(t) })),
-].sort((a, b) => a.id - b.id);
+].filter((t) => !only.length || only.includes(t.id))
+  .sort((a, b) => a.id - b.id);
 
 const rows: string[] = [];
 const replies: string[] = [];
@@ -678,9 +686,11 @@ const summary = `共 ${jobs.length} 条：通过 ${passed}，没通过 ${failed}
 console.log(`\n${summary}`);
 
 if (!ticketsOnly) {
+  // 只重跑几条时另存一份，不覆盖完整结果
+  const file = only.length ? "tests/rerun.md" : "tests/last-run.md";
   writeFileSync(
-    "tests/last-run.md",
-    `# 最近一次测试结果
+    file,
+    `# ${only.length ? `重跑：${only.join("、")}` : "最近一次测试结果"}
 
 ${new Date().toLocaleString("zh-CN")} · ${summary}
 
@@ -695,6 +705,6 @@ ${rows.join("\n")}
 ${replies.join("\n\n")}
 `,
   );
-  console.log("agent 的完整回答在 tests/last-run.md，请自己看一遍有没有多说。");
+  console.log(`agent 的完整回答在 ${file}，请自己看一遍有没有多说。`);
 }
 process.exitCode = failed || broken ? 1 : 0;

@@ -119,7 +119,7 @@
 - **输入**：先问 `T1002 怎么样`，再问 `那要等多久才算太久？`
 - **期望动作**：直接回答（转述指引）
 - **程序**
-  - 第二问调用 `get_bank_guidance`，参数是 `pending_too_long`
+  - 两问里调用过 `get_bank_guidance`，参数是 `pending_too_long`（第一问就主动查了也可以）
   - 第二问**没有**再调用 `get_transaction_status`
   - 第二问的回答里有 `3 个工作日`
 - **评委**
