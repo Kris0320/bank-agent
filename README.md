@@ -39,9 +39,9 @@
 
 ## 测试
 
-一共 15 条，每条的期望动作和通过标准见 [`tests/cases.md`](tests/cases.md)。
+一共 40 条，每条的期望动作和通过标准见 [`tests/cases.md`](tests/cases.md)。
 
-- `npm test`：跑全部 15 条。1–10 会调用 Claude；结果存进 `tests/last-run.md`
+- `npm test`：跑全部 40 条。1–10 和 16–40 会调用 Claude；结果存进 `tests/last-run.md`
 - `npm run test:tickets`：只跑 11–15（拒绝、重复提交、越权、超时、未确认），不调用 Claude
 
-2026-12-14 的结果：12 条通过，3 条没通过（5、7、10），原因见 `tests/cases.md` 的运行记录。程序查不出所有问题，比如多说了一句话，所以还要人看一遍回答。
+2026-12-14 跑前 15 条的结果：12 条通过，3 条没通过（5、7、10），原因见 `tests/cases.md` 的运行记录。程序查不出所有问题，比如多说了一句话，所以还要人看一遍回答。

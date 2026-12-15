@@ -20,7 +20,7 @@ const client = new Anthropic(); // 自动读取 ANTHROPIC_API_KEY
 // 模拟数据：只用来练习，不是真实的银行数据
 const transactions: Record<
   string,
-  { amount: number; payee: string; status: string; date: string }
+  { amount: number | null; payee: string; status: string; date: string }
 > = {
   T1001: {
     amount: 120.5,
@@ -39,6 +39,20 @@ const transactions: Record<
     payee: "Online Shop",
     status: "failed",
     date: "2026-11-09",
+  },
+  // 模拟错误数据：金额是空的
+  T6000: {
+    amount: null,
+    payee: "City Gym",
+    status: "completed",
+    date: "2026-11-11",
+  },
+  // 模拟错误数据：状态是看不懂的代码
+  T7000: {
+    amount: 45,
+    payee: "Book Store",
+    status: "X9",
+    date: "2026-11-12",
   },
 };
 // 这一个问题里已经查过的结果：同样的编号不再真的去查
