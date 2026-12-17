@@ -2,12 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { TicketThread, useTicketSteps } from '@/components/TicketThread';
-import { TracePanel } from '@/components/TracePanel';
-import { BOT_TEXT, BotTurn, LABEL, UserTurn } from '@/components/Chat';
+import { TraceTimeline, applyTicketEvents } from '@/components/TraceTimeline';
+import { BOT_TEXT, BotTurn, UserTurn } from '@/components/Chat';
+import { BTN_GHOST, BTN_SOFT, Icons, PageHeader } from '@/components/Console';
 import type { Scenario } from '@/lib/mock-bank';
 import type { Action, TicketView } from '@/lib/tickets';
-
-const BLUE = '#3a6fb8';
 
 // 每个页签是银行系统的一种回应
 const SCENARIOS: { value: Scenario; tab: string; watch: string }[] = [
@@ -58,6 +57,8 @@ export function ScenarioDemo() {
   const [typed, setTyped] = useState(false);
   const [note, setNote] = useState('');
   const [mobile, setMobile] = useState(false);
+  // null = 跟着屏幕宽度（宽屏打开、窄屏收起）；点过按钮以后按点的来
+  const [showTrace, setShowTrace] = useState<boolean | null>(null);
   const started = useRef(false);
   const latestStart = useRef(0);
   const chatRef = useRef<HTMLDivElement>(null);
@@ -187,65 +188,103 @@ export function ScenarioDemo() {
     { label: '我确认过了，直接提交吧', run: () => setTyped(true), off: !pending || typed },
     { label: '测试：绕过按钮提交', run: bypass, off: !ticket || submitting },
     { label: '测试：同时确认两次', run: doubleConfirm, off: !pending },
-    { label: '重新开始', run: () => start(scenario), off: submitting },
   ];
 
-  return (
-    <>
-      <div className="overflow-hidden rounded-[20px] border border-ink/10 bg-white">
-        <div className="flex items-stretch border-b border-ink/10 bg-[#3a6fb8]/[0.05]">
-          <div
-            role="group"
-            aria-label="银行系统怎么回应"
-            className="flex h-14 min-w-0 flex-1 items-stretch gap-1 overflow-x-auto overflow-y-hidden overscroll-x-contain px-3 [scrollbar-width:none] md:px-5 [&::-webkit-scrollbar]:hidden"
-          >
-            {SCENARIOS.map((s) => {
-              const on = s.value === scenario;
-              return (
-                <button
-                  key={s.value}
-                  type="button"
-                  aria-pressed={on}
-                  disabled={submitting}
-                  onClick={() => start(s.value)}
-                  className={`flex items-center whitespace-nowrap border-b-2 px-3 text-[14px] transition-colors duration-200 ease-apple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#3a6fb8]/40 disabled:cursor-not-allowed ${
-                    on
-                      ? 'border-[#3a6fb8] font-medium text-ink'
-                      : 'border-transparent text-ink/65 hover:text-ink/80'
-                  }`}
-                >
-                  {s.tab}
-                </button>
-              );
-            })}
-          </div>
-          <div className="flex h-14 flex-none items-center pl-2 pr-3 md:pr-5" role="group" aria-label="平台">
-            <div className="inline-flex h-9 items-center rounded-full border border-ink/10 bg-white p-0.5">
-              {[false, true].map((m) => (
-                <button
-                  key={String(m)}
-                  type="button"
-                  aria-pressed={mobile === m}
-                  onClick={() => setMobile(m)}
-                  className={`flex h-full items-center whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium transition-colors duration-200 ease-apple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3a6fb8]/40 ${
-                    mobile === m ? 'text-white' : 'text-ink/65 hover:text-ink'
-                  }`}
-                  style={mobile === m ? { background: BLUE } : undefined}
-                >
-                  {m ? '手机' : '网页'}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
+  function toggleTrace() {
+    const wide = window.matchMedia('(min-width: 1280px)').matches;
+    setShowTrace((v) => !(v ?? wide));
+  }
 
-        <div className="grid grid-cols-1 gap-8 px-4 py-6 md:pl-7 md:pr-5 md:py-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-10">
-          <section
-            aria-label="对话"
-            className="mx-auto flex h-[640px] w-full min-w-0 flex-col overflow-hidden rounded-[18px] border border-ink/10 bg-ink/[0.03]"
-            style={{ maxWidth: mobile ? 375 : undefined }}
-          >
-            <div ref={chatRef} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 [scrollbar-width:thin]">
+  // 后台面板：和调试台一样的分组时间线；这一页只有一问
+  const trace = applyTicketEvents(
+    [{ question: 'T4000 是什么情况？', steps: [], stats: '写好的对话 · 银行回应是模拟的' }],
+    // 用户的提问已经是这一组的标题，不再重复一行
+    (ticket?.events ?? []).filter((e) => !(e.who === '用户' && e.text === 'T4000 是什么情况？')),
+  );
+
+  // 照调试台（AI Studio 的 Playground）：左边一栏是页头、场景切换、对话、操作；右边后台面板从顶到底
+  return (
+    <div className="flex h-full">
+      <section aria-label="场景演示" className="flex min-w-0 flex-1 flex-col">
+        <PageHeader
+          className="h-14 flex-none flex-nowrap px-4 md:px-6"
+          title="银行系统出故障时"
+          badge="写好的对话 · 没有调用模型"
+          actions={
+            <>
+              <div role="group" aria-label="平台" className="hidden h-8 items-center rounded-lg bg-ink/[0.05] p-0.5 sm:flex">
+                {[false, true].map((m) => (
+                  <button
+                    key={String(m)}
+                    type="button"
+                    aria-pressed={mobile === m}
+                    onClick={() => setMobile(m)}
+                    className={`flex h-full items-center rounded-md px-2.5 text-[13px] transition-colors duration-200 ease-apple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20 ${
+                      mobile === m ? 'bg-white font-medium text-ink shadow-[0_0_0_1px_rgba(29,29,31,0.08)]' : 'text-ink/60 hover:text-ink'
+                    }`}
+                  >
+                    {m ? '手机' : '网页'}
+                  </button>
+                ))}
+              </div>
+              <button type="button" onClick={() => start(scenario)} disabled={submitting} className={BTN_GHOST}>
+                <Icons.plus />
+                <span className="hidden sm:inline">重新开始</span>
+              </button>
+              <button
+                type="button"
+                onClick={toggleTrace}
+                aria-pressed={showTrace ?? undefined}
+                aria-controls="scenario-trace"
+                className={BTN_SOFT}
+              >
+                <Icons.panel />
+                后台面板
+              </button>
+            </>
+          }
+        />
+
+        <div ref={chatRef} className="min-h-0 flex-1 overflow-y-auto px-4 [scrollbar-width:thin] md:px-6">
+          <div className="mx-auto w-full max-w-[840px] pb-6">
+            {/* 场景切换：照 AI Studio 的分段选择，选中的是白底；下面一句说这个场景看什么 */}
+            <div className="z-10 bg-white pb-4 pt-1 md:sticky md:top-0">
+              <p className="mb-2 hidden text-[13px] leading-[1.7] text-ink/55 md:block">
+                工单发出去以后，银行可能拒绝、没有回应，或者回应丢了。这里只模拟银行的回应，确认、提交和核实仍由服务端程序执行。
+              </p>
+              <div
+                role="group"
+                aria-label="银行系统怎么回应"
+                className="flex gap-0.5 overflow-x-auto rounded-xl bg-ink/[0.05] p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              >
+                {SCENARIOS.map((s) => {
+                  const on = s.value === scenario;
+                  return (
+                    <button
+                      key={s.value}
+                      type="button"
+                      aria-pressed={on}
+                      disabled={submitting}
+                      onClick={() => start(s.value)}
+                      className={`h-8 flex-1 whitespace-nowrap rounded-lg px-3 text-[13px] transition-colors duration-200 ease-apple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20 disabled:cursor-not-allowed ${
+                        on ? 'bg-white font-medium text-ink shadow-[0_0_0_1px_rgba(29,29,31,0.08),0_1px_2px_rgba(29,29,31,0.06)]' : 'text-ink/60 hover:text-ink'
+                      }`}
+                    >
+                      {s.tab}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-3 flex gap-2 text-[14px] leading-[1.7] text-ink/80">
+                <span className="mt-[3px] text-ink/45">
+                  <Icons.info />
+                </span>
+                {active.watch}
+              </p>
+            </div>
+
+            {/* 手机预览：对话收窄到 375，像一台手机 */}
+            <div className={`space-y-5 pt-2 ${mobile ? 'mx-auto max-w-[375px]' : ''}`}>
               <UserTurn avatar={!mobile}>T4000 是什么情况？</UserTurn>
               {/* 一轮回复 = 一张卡片：等确认的工单卡本身就写明了两个系统不一致，不再在上面另加文字气泡 */}
               {thread && <TicketThread {...thread} to={1} />}
@@ -264,11 +303,19 @@ export function ScenarioDemo() {
               {/* 之后每次状态变化，往下追加一张新卡 */}
               {thread && <TicketThread {...thread} from={1} />}
             </div>
+          </div>
+        </div>
 
-            <div className="px-4 pb-4">
-              <p role="status" className="min-h-5 text-[13px] leading-[1.5] text-ink/80">
+        {/* 底部：试一个操作。和对话列同宽，放在 AI Studio 输入框的位置 */}
+        <div className="flex-none px-4 pb-4 pt-2 md:px-6">
+          <div className="mx-auto w-full max-w-[840px] space-y-2">
+            {note && (
+              <p role="status" className="text-[13px] leading-[1.5] text-ink/80">
                 {note}
               </p>
+            )}
+            <div className="rounded-2xl bg-white p-3 shadow-[0_0_0_1px_rgba(29,29,31,0.1),0_2px_6px_rgba(29,29,31,0.04)]">
+              <p className="px-1 text-[12px] text-ink/45">试一个操作</p>
               <div role="group" aria-label="试一个操作" className="mt-2 flex flex-wrap gap-2">
                 {prompts.map((p) => (
                   <button
@@ -276,25 +323,48 @@ export function ScenarioDemo() {
                     type="button"
                     disabled={p.off}
                     onClick={p.run}
-                    className="whitespace-nowrap rounded-2xl border border-ink/10 px-3.5 py-2 text-[13px] text-ink/75 transition-colors duration-200 ease-apple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3a6fb8]/40 enabled:hover:border-[#3a6fb8]/55 enabled:hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
+                    className="whitespace-nowrap rounded-lg bg-ink/[0.05] px-3 py-1.5 text-[13px] text-ink/80 transition-colors duration-200 ease-apple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20 enabled:hover:bg-ink/[0.09] enabled:hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     {p.label}
                   </button>
                 ))}
               </div>
             </div>
-          </section>
-
-          <dl className="min-w-0 lg:h-[640px] lg:overflow-y-auto [scrollbar-width:thin]">
-            <dt className={LABEL}>这个场景看什么</dt>
-            <dd className="mt-1.5 text-[13px] leading-[1.6] text-ink/80 md:text-[14px]">{active.watch}</dd>
-            <dt className={`${LABEL} mt-4 border-t border-ink/[0.06] pt-4`}>程序在做什么</dt>
-            <dd>
-              <TracePanel events={ticket?.events ?? []} />
-            </dd>
-          </dl>
+            <p className="text-center text-[12px] leading-[1.5] text-ink/40">
+              对话是写好的，银行的回应是模拟的；工单的确认、提交和核实是真实的服务端程序。
+            </p>
+          </div>
         </div>
-      </div>
-    </>
+      </section>
+
+      {showTrace && (
+        <button
+          type="button"
+          aria-label="关闭后台面板"
+          onClick={() => setShowTrace(false)}
+          className="fixed inset-0 z-30 bg-ink/20 xl:hidden"
+        />
+      )}
+      <aside
+        id="scenario-trace"
+        aria-label="程序在做什么"
+        className={`${
+          showTrace === null ? 'hidden xl:flex' : showTrace ? 'flex' : 'hidden'
+        } fixed inset-y-0 right-0 z-40 w-[min(380px,90vw)] flex-col border-l border-ink/[0.08] bg-white xl:static xl:z-auto xl:w-[360px]`}
+      >
+        <div className="flex h-14 flex-none items-center justify-between pl-5 pr-3">
+          <h2 className="text-[15px] font-medium">程序在做什么</h2>
+          <button type="button" onClick={() => setShowTrace(false)} aria-label="收起后台面板" className={BTN_GHOST}>
+            <Icons.close />
+          </button>
+        </div>
+        <p className="flex-none border-b border-ink/[0.06] px-5 pb-3 text-[12.5px] leading-[1.7] text-ink/55">
+          用户只看到对话；这里是同一时间程序、Claude 和银行之间发生的事。
+        </p>
+        <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">
+          <TraceTimeline groups={trace} />
+        </div>
+      </aside>
+    </div>
   );
 }

@@ -154,8 +154,12 @@ export default function Page() {
           <div hidden={view !== 'live'} className="h-full">
             <LiveDemo />
           </div>
+          {/* 场景演示同样占满工作区，切走再回来不丢状态 */}
+          <div hidden={view !== 'scenarios'} className="h-full">
+            <ScenarioDemo />
+          </div>
 
-          <div hidden={view === 'live'} className="px-4 pb-12 pt-6 md:px-8 md:pt-8">
+          <div hidden={view !== 'eval'} className="px-4 pb-12 pt-6 md:px-8 md:pt-8">
             <div className="mx-auto max-w-[1180px]">
               <PageHeader
                 title={active.title}
@@ -174,13 +178,7 @@ export default function Page() {
                 }
               />
               <p className="mt-2 text-[12px] leading-[1.6] text-ink/50 lg:hidden">{NOTICE}</p>
-              <div className="mt-8">
-                {/* 场景演示同样一直保留，切走再回来不丢状态 */}
-                <div hidden={view !== 'scenarios'}>
-                  <ScenarioDemo />
-                </div>
-                {view === 'eval' && <EvalView />}
-              </div>
+              <div className="mt-8">{view === 'eval' && <EvalView />}</div>
             </div>
           </div>
         </main>

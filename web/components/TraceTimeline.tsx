@@ -131,7 +131,22 @@ export function applyTicketEvents(groups: TraceGroup[], events: TicketView['even
   return events.reduce<TraceGroup[]>((g, e) => {
     if (e.who === '用户') return push(g, { kind: 'user', actor: '用户', title: e.text });
     if (e.who === '银行系统') return push(g, { kind: 'bank', actor: '银行', title: e.text });
-    if (e.who === 'Agent') return push(g, { kind: 'tool', actor: 'Claude', title: e.text });
+    // 写好的对话里，Claude 的工具调用记成「请求调用 名字(参数)」，程序的返回记成「返回：…」：照调试台合成一步
+    if (e.who.toLowerCase() === 'agent') {
+      const m = e.text.match(/^请求调用 (\w+)\((.*)\)$/);
+      return m
+        ? push(g, { kind: 'tool', actor: 'Claude', title: `调用 ${TOOL_LABEL[m[1]] ?? m[1]}`, arg: m[2], pending: m[1] })
+        : push(g, { kind: 'tool', actor: 'Claude', title: e.text });
+    }
+    // 写好的对话里，Claude 调用工具之后程序的下一句就是这次调用的结果
+    if (e.who === '程序' && !e.blocked) {
+      const last = g[g.length - 1]?.steps.findLast((st) => st.pending);
+      if (last?.pending)
+        return onLast(g, (grp) => ({
+          ...grp,
+          steps: grp.steps.map((st) => (st === last ? { ...st, pending: undefined, detail: e.text.replace(/^返回：/, '') } : st)),
+        }));
+    }
     if (e.blocked) return push(g, { kind: 'blocked', actor: '程序', title: e.text });
     return push(g, { kind: 'program', actor: '程序', title: e.text });
   }, groups);
