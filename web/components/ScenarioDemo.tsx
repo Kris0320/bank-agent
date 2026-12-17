@@ -204,11 +204,10 @@ export function ScenarioDemo() {
 
   // 上面是控制区，下面是用户看到的对话，全部和标题对齐在同一条左边线上。
   // 网页：对话直接放在页面上，不加外框；手机：画一台样机，只有这一层容器
-  const DEVICE_INPUT = '这段对话是写好的，请用上面的「试一个操作」';
   return (
     <div className="flex h-full">
       <section aria-label="场景演示" className="flex min-w-0 flex-1 flex-col">
-        <div className="flex-none space-y-3 px-4 pb-4 md:px-6">
+        <div className="flex-none space-y-2 px-4 pb-3 md:px-6">
           <PageHeader
             className="h-14 flex-nowrap"
             title="银行系统出故障时"
@@ -271,33 +270,6 @@ export function ScenarioDemo() {
             </div>
           </div>
 
-          <p className="flex gap-2 text-[14px] leading-[1.7] text-ink/80">
-            <span className="mt-[3px] text-ink/45">
-              <Icons.info />
-            </span>
-            {active.watch}
-          </p>
-
-          {/* 测试人员的操作：放在控制区，不放进用户的界面里 */}
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[13px] text-ink/50">试一个操作</span>
-            {prompts.map((p) => (
-              <button
-                key={p.label}
-                type="button"
-                disabled={p.off}
-                onClick={p.run}
-                className="h-8 whitespace-nowrap rounded-lg px-3 text-[13px] text-ink/80 shadow-[0_0_0_1px_rgba(29,29,31,0.12)] transition-colors duration-200 ease-apple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20 enabled:hover:bg-ink/[0.04] enabled:hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                {p.label}
-              </button>
-            ))}
-            {note && (
-              <p role="status" className="basis-full text-[13px] leading-[1.5] text-[#234880]">
-                {note}
-              </p>
-            )}
-          </div>
         </div>
 
         {/* 对话：和控制区左对齐。真用手机打开时不画样机，直接铺满 */}
@@ -318,6 +290,12 @@ export function ScenarioDemo() {
               )}
               <div ref={chatRef} className={`min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin] ${mobile ? 'px-3 py-3' : 'px-4 pb-5 pt-2 md:px-6'}`}>
                 <div className="space-y-5">
+                  {/* 这个场景看什么：放在对话开头，像聊天里的系统提示 */}
+                  <p className="mx-auto max-w-[640px] text-balance text-center text-[13px] leading-[1.7] text-ink/50">
+                    <span className="font-medium text-ink/70">{active.tab}</span>
+                    <span className="mx-1.5 text-ink/25">·</span>
+                    {active.watch}
+                  </p>
                   <UserTurn avatar={!mobile}>T4000 是什么情况？</UserTurn>
                   {/* 一轮回复 = 一张卡片：等确认的工单卡本身就写明了两个系统不一致，不再在上面另加文字气泡 */}
                   {thread && <TicketThread {...thread} to={1} />}
@@ -337,21 +315,40 @@ export function ScenarioDemo() {
                   {thread && <TicketThread {...thread} from={1} />}
                 </div>
               </div>
-              {/* 设备里的输入框：样子跟着设备变，置灰，因为对话是写好的 */}
-              <div className={`flex-none ${mobile ? 'px-3 pb-4 pt-2' : 'px-4 pb-4 pt-2 md:px-6'}`}>
-                <div
-                  aria-hidden
-                  className={`flex items-center gap-2 bg-ink/[0.03] text-[13px] text-ink/40 shadow-[0_0_0_1px_rgba(29,29,31,0.08)] ${
-                    mobile ? 'h-11 rounded-full pl-4 pr-1.5' : 'h-12 rounded-xl pl-4 pr-2'
-                  }`}
-                >
-                  <span className="min-w-0 flex-1 truncate">{DEVICE_INPUT}</span>
-                  <span className={`flex flex-none items-center justify-center bg-ink/10 text-white ${mobile ? 'h-8 w-8 rounded-full' : 'h-8 w-8 rounded-lg'}`}>
-                    <Icons.arrowUp />
-                  </span>
+              {/* 手机样机底部的输入框和横条：样机的一部分，置灰 */}
+              {mobile && (
+                <div className="hidden flex-none px-3 pb-4 pt-2 sm:block">
+                  <div aria-hidden className="flex h-11 items-center gap-2 rounded-full bg-ink/[0.03] pl-4 pr-1.5 text-[13px] text-ink/40 shadow-[0_0_0_1px_rgba(29,29,31,0.08)]">
+                    <span className="min-w-0 flex-1 truncate">输入问题</span>
+                    <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-ink/10 text-white">
+                      <Icons.arrowUp />
+                    </span>
+                  </div>
+                  <div aria-hidden className="mx-auto mt-3 h-[5px] w-28 rounded-full bg-ink/80" />
                 </div>
-                {mobile && <div aria-hidden className="mx-auto mt-3 hidden h-[5px] w-28 rounded-full bg-ink/80 sm:block" />}
-              </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* 操作栏：放在调试台输入框的位置。对话是写好的，用户的动作由这里的按钮代替 */}
+        <div className="flex-none px-4 pb-4 pt-2 md:px-6">
+          <div className="max-w-[840px] rounded-2xl bg-white px-4 pb-3 pt-3 shadow-[0_0_0_1px_rgba(29,29,31,0.1),0_2px_6px_rgba(29,29,31,0.04)]">
+            <p role="status" className={`text-[13px] leading-[1.6] ${note ? 'text-[#234880]' : 'text-ink/45'}`}>
+              {note || '对话是写好的，不能打字。用下面的操作代替用户，看程序怎么处理。'}
+            </p>
+            <div role="group" aria-label="试一个操作" className="mt-2.5 flex flex-wrap gap-2">
+              {prompts.map((p) => (
+                <button
+                  key={p.label}
+                  type="button"
+                  disabled={p.off}
+                  onClick={p.run}
+                  className="h-8 whitespace-nowrap rounded-lg bg-ink/[0.05] px-3 text-[13px] text-ink/80 transition-colors duration-200 ease-apple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20 enabled:hover:bg-ink/[0.09] enabled:hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {p.label}
+                </button>
+              ))}
             </div>
           </div>
         </div>
