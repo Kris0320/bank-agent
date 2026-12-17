@@ -53,6 +53,8 @@ On each round, the program sends the whole conversation to the LLM, and the LLM 
 - **Web demo** (`web/`): Next.js, deployed on Vercel. The console streams each step of the agent to the page; tickets, confirmation tokens and the per-visitor limit are checked on the server.
 - **Scenarios page**: the conversation is scripted and does not call the model; the bank's responses are simulated, and the ticket code is the same as in the console.
 
+![Scenarios page: no response from the bank, so the program checks by ticket number before resubmitting; the right-hand panel shows each step](docs/scenarios.webp)
+
 ## How to run
 
 1. Download the code and install Node.js 22 or later, plus VS Code (for editing).
