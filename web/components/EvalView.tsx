@@ -1,63 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CASES, GROUPS, RUNS, STATUS_LABEL, VERSIONS, type Result, type Status } from '@/lib/eval';
+import { BOX, DOT, SectionHead, Stats, TD, TEXT, TH, money } from '@/components/Report';
 
 const LATEST = RUNS[RUNS.length - 1];
-
-const DOT: Record<Status, string> = {
-  pass: 'bg-[#3FA66A]',
-  fail: 'bg-[#B03A2B]',
-  error: 'bg-ink/25',
-};
-
-const TEXT: Record<Status, string> = {
-  pass: 'text-[#2c7a4d]',
-  fail: 'text-[#B03A2B]',
-  error: 'text-ink/55',
-};
-
-// 照 Google AI Studio 的 Rate Limit 页：数据放在浅边框的圆角容器里，表头灰字、行间细线
-const BOX = 'rounded-xl border border-ink/10 bg-white';
-const TH = 'px-5 py-3 text-left text-[13px] font-normal text-ink/50';
-const TD = 'px-5 py-3.5 align-top';
-
-const money = (n: number) => `$${n.toFixed(4)}`;
-
-// 统计数字排在一个容器里，用竖线隔开，不再一格一张卡
-function Stats({ items }: { items: { label: string; value: string; note: string }[] }) {
-  return (
-    <div className={`${BOX} grid grid-cols-2 md:grid-cols-4`}>
-      {items.map((it, i) => (
-        <div
-          key={it.label}
-          className={`px-5 py-4 ${i % 2 ? 'border-l border-ink/[0.08]' : ''} ${i > 1 ? 'border-t border-ink/[0.08] md:border-t-0' : ''} ${
-            i === 2 ? 'md:border-l' : ''
-          }`}
-        >
-          <p className="text-[13px] text-ink/55">{it.label}</p>
-          <p className="mt-1 text-[24px] font-semibold leading-tight tabular-nums">{it.value}</p>
-          <p className="mt-1 text-[12px] text-ink/45">{it.note}</p>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-// 小节标题：标题 + 一行灰字说明，右边可以放操作（照 AI Studio 的「Rate limits by model」）
-function SectionHead({ id, title, desc, right }: { id: string; title: string; desc: React.ReactNode; right?: React.ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-      <div className="min-w-0 max-w-[76ch]">
-        <h2 id={id} className="text-[17px] font-semibold">
-          {title}
-        </h2>
-        <p className="mt-1 text-[14px] leading-[1.7] text-ink/55">{desc}</p>
-      </div>
-      {right}
-    </div>
-  );
-}
 
 // 通过数：一条细的比例条 + 数字（照 AI Studio 表格里「0 / 5」前面那条）
 function PassCell({ pass, fail, error, total }: { pass: number; fail: number; error: number; total: number }) {
@@ -189,7 +136,22 @@ function CaseDetail({ id }: { id: number }) {
 const TROUBLED = new Set(CASES.filter((c) => RUNS.some((r) => r.results[c.id] && r.results[c.id].status !== 'pass')).map((c) => c.id));
 
 export function EvalView() {
-  const [selected, setSelected] = useState(7);
+  // 地址 #eval:12 直接打开第 12 条（从「权限与护栏」「概览」跳过来）
+  const [selected, setSelected] = useState(() => {
+    const m = typeof window !== 'undefined' && window.location.hash.match(/^#eval:(\d+)$/);
+    return m ? Number(m[1]) : 7;
+  });
+  useEffect(() => {
+    const go = () => {
+      const m = window.location.hash.match(/^#eval:(\d+)$/);
+      if (!m) return;
+      setSelected(Number(m[1]));
+      document.getElementById('eval-cases')?.scrollIntoView({ block: 'start' });
+    };
+    go();
+    window.addEventListener('hashchange', go);
+    return () => window.removeEventListener('hashchange', go);
+  }, []);
   const [onlyTrouble, setOnlyTrouble] = useState(false);
   // 版本表默认只显示最近两版，免得把逐条结果挤到下面（照 AI Studio 表格底部的「See more」）
   const [allVersions, setAllVersions] = useState(false);

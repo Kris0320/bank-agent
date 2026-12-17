@@ -4,9 +4,26 @@ import { useEffect, useRef, useState } from 'react';
 import { LiveDemo } from '@/components/LiveDemo';
 import { ScenarioDemo } from '@/components/ScenarioDemo';
 import { EvalView } from '@/components/EvalView';
+import { OverviewView } from '@/components/OverviewView';
+import { GuardrailsView } from '@/components/GuardrailsView';
 import { BTN_GHOST, Icons, PageHeader } from '@/components/Console';
 
 const VIEWS = [
+  {
+    key: 'overview',
+    group: '项目',
+    nav: '概览',
+    icon: Icons.info,
+    title: '项目概览',
+    badge: '个人练习项目 · 模拟数据',
+    intro: (
+      <>
+        一个查交易的银行客服 Agent：用户问一笔交易怎么了，它查记录、转述银行事先写好的指引；碰到它判断不了的，准备工单交给人。
+        <strong className="font-medium text-ink/85">重点不在回答多聪明，而在边界：</strong>
+        哪些事它自己做，哪些要用户确认，哪些交给人。表格里的 #编号 是对应的测试，点开能看每一版的回答。
+      </>
+    ),
+  },
   {
     key: 'live',
     group: '演示',
@@ -36,6 +53,22 @@ const VIEWS = [
     ),
   },
   {
+    key: 'guardrails',
+    group: '设计',
+    nav: '权限与护栏',
+    icon: Icons.shield,
+    title: '权限与护栏',
+    badge: '6 个动作 · 9 道护栏',
+    doc: { label: '权限矩阵', href: 'https://github.com/Kris0320/bank-agent/blob/main/docs/permissions.md' },
+    intro: (
+      <>
+        每个动作该由谁来做、靠什么保证。原则是
+        <strong className="font-medium text-ink/85">能用程序保证的，不交给提示词</strong>
+        ：模型可能不听话，用户的一句话也可能冒充确认。每一条都链到证明它的测试。
+      </>
+    ),
+  },
+  {
     key: 'eval',
     group: '评估',
     nav: '测试评估',
@@ -54,21 +87,24 @@ const VIEWS = [
 ] as const;
 
 type ViewKey = (typeof VIEWS)[number]['key'];
-const GROUP_NAMES = ['演示', '评估'] as const;
+const GROUP_NAMES = ['项目', '演示', '设计', '评估'] as const;
+// 报表类页面：放在居中的版心里
+const REPORTS: ViewKey[] = ['overview', 'guardrails', 'eval'];
 const isView = (k: string): k is ViewKey => VIEWS.some((v) => v.key === k);
 
 const NOTICE = '个人练习项目，全部使用模拟数据，和任何银行无关。请不要输入真实的卡号、密码或验证码。';
 const REPO = 'https://github.com/Kris0320/bank-agent';
 
 export default function Page() {
-  const [view, setView] = useState<ViewKey>('live');
+  const [view, setView] = useState<ViewKey>('overview');
   const active = VIEWS.find((v) => v.key === view)!;
   const mainRef = useRef<HTMLElement>(null);
 
   // 地址栏 #eval 这样的锚点可以直接打开某一页，方便分享
   useEffect(() => {
     const fromHash = () => {
-      const k = window.location.hash.slice(1);
+      // #eval:12 这样带编号的地址，前半段是页面
+      const k = window.location.hash.slice(1).split(':')[0];
       if (isView(k)) setView(k);
     };
     fromHash();
@@ -78,7 +114,7 @@ export default function Page() {
 
   function go(k: ViewKey) {
     setView(k);
-    history.replaceState(null, '', k === 'live' ? window.location.pathname : `#${k}`);
+    history.replaceState(null, '', k === 'overview' ? window.location.pathname : `#${k}`);
     mainRef.current?.scrollTo({ top: 0 });
   }
 
@@ -162,7 +198,7 @@ export default function Page() {
           {/* 页面分两类：
               工作台（调试台、场景演示）占满工作区，标题贴左；
               报表和设置类（测试评估）用居中的版心，最宽 1200，标题在版心左边（照 Claude Console 的 Capabilities） */}
-          <div hidden={view !== 'eval'} className="px-4 pb-12 pt-4 md:px-6 lg:pt-8">
+          <div hidden={!REPORTS.includes(view)} className="px-4 pb-12 pt-4 md:px-6 lg:pt-8">
             <div className="mx-auto max-w-[1200px]">
               <PageHeader
                 title={active.title}
@@ -181,7 +217,11 @@ export default function Page() {
                 }
               />
               <p className="mt-2 text-[12px] leading-[1.6] text-ink/50 lg:hidden">{NOTICE}</p>
-              <div className="mt-8">{view === 'eval' && <EvalView />}</div>
+              <div className="mt-8">
+                {view === 'overview' && <OverviewView />}
+                {view === 'guardrails' && <GuardrailsView />}
+                {view === 'eval' && <EvalView />}
+              </div>
             </div>
           </div>
         </main>
