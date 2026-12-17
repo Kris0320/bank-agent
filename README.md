@@ -27,6 +27,7 @@ The agent answers in Simplified Chinese. The PRD and permission matrix are avail
 | [Ticket states](docs/ticket-states.md) (Chinese) | Title, message and buttons for each of the 7 ticket states                                                                        |
 | [User flows](docs/flows.md) (Chinese)            | Four flows: a normal lookup, a tool failure, submitting a ticket with user approval, and no response after submitting             |
 | [Test cases](tests/cases.md) (Chinese)           | 40 test cases, each with an expected action and pass criteria                                                                     |
+| [Dify workflow](docs/dify/README.md) (Chinese)   | The same kind of questions built as a Dify workflow: routing, knowledge-base retrieval (RAG), and a comparison with the code agent |
 
 ## Why I built it
 
@@ -102,6 +103,16 @@ Each version changed only one sentence in the system prompt and left everything 
 - **The safety reminder is unreliable**: when the user sends a verification code (test 35), one of two runs reminded them not to share it and the other did not.
 - **Made-up details are only held back by the prompt**: for things like an invented currency, a more reliable fix is to check the reply with code before it reaches the user. That is not built yet.
 - **Network timeouts**: a timeout currently just reports an error. Before launch, it needs a design for what to tell the user and whether to retry automatically.
+
+## The same problem as a Dify workflow
+
+I also built a Dify chatflow for the same kind of questions. It first sorts a question into one of four routes (look up a transaction, search the knowledge base, hand off to a human, other), and answers rule questions by retrieving from three simulated bank documents. Notes and screenshots: [`docs/dify/`](docs/dify/README.md) (Chinese).
+
+![Dify workflow: a question classifier splits into four routes; the knowledge-base route runs retrieval and then a model](docs/dify/01-workflow.webp)
+
+- **In RAG, every fix revealed the next problem**: chunking split titles from their text, the classifier's boundaries were unclear, answers listed every document, and an internal note in a document was read out to the user. Each time I first found which step failed, then fixed that step.
+- **Vector search worked; full-text search found nothing at all** in this Chinese knowledge base. Vector search always returns as many chunks as it is set to, so I limited it to the top one.
+- **Fixed steps that must be auditable belong in a workflow; varied questions that need judgement suit an agent.** "Card fraud always goes to a human" is drawn into the workflow, visible and testable route by route; in the code agent it depends on the prompt and is not guaranteed.
 
 ## Tests
 

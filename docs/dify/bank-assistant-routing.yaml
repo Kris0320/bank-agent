@@ -1,0 +1,401 @@
+app:
+  description: ''
+  icon: 🤖
+  icon_background: '#FFEAD5'
+  icon_type: emoji
+  mode: advanced-chat
+  name: 银行助手 路由
+  use_icon_as_answer_icon: false
+dependencies:
+- current_identifier: null
+  type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: langgenius/openai:1.2.2@8ec5f62a9fa110781f884214a3aa74140ff994f90a541aa201901c30a06fd3ce
+    version: null
+kind: app
+site:
+  chat_color_theme: null
+  chat_color_theme_inverted: false
+  copyright: null
+  custom_disclaimer: ''
+  default_language: en-US
+  description: null
+  icon: 🤖
+  icon_background: '#FFEAD5'
+  icon_type: emoji
+  input_placeholder: null
+  privacy_policy: null
+  show_workflow_steps: true
+  title: 银行助手 路由
+  use_icon_as_answer_icon: false
+version: 0.7.0
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features:
+    file_upload:
+      allowed_file_extensions:
+      - .JPG
+      - .JPEG
+      - .PNG
+      - .GIF
+      - .WEBP
+      - .SVG
+      allowed_file_types:
+      - image
+      allowed_file_upload_methods:
+      - local_file
+      - remote_url
+      enabled: false
+      fileUploadConfig:
+        attachment_image_file_size_limit: 2
+        audio_file_size_limit: 50
+        batch_count_limit: 5
+        file_size_limit: 15
+        file_upload_limit: 50
+        image_file_batch_limit: 10
+        image_file_size_limit: 10
+        knowledge_file_size_limit: 15
+        single_chunk_attachment_limit: 10
+        skill_file_size_limit: 50
+        video_file_size_limit: 100
+        workflow_file_upload_limit: 10
+      image:
+        enabled: false
+        number_limits: 3
+        transfer_methods:
+        - local_file
+        - remote_url
+      number_limits: 3
+    opening_statement: ''
+    retriever_resource:
+      enabled: true
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions: []
+    suggested_questions_after_answer:
+      enabled: false
+    text_to_speech:
+      enabled: false
+      language: ''
+      voice: ''
+  graph:
+    edges:
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: start
+        targetType: question-classifier
+      id: 1797327815699-source-1797328234383-target
+      source: '1797327815699'
+      sourceHandle: source
+      target: '1797328234383'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: question-classifier
+        targetType: answer
+      id: 1797328234383-1-1797329444028-target
+      source: '1797328234383'
+      sourceHandle: '1'
+      target: '1797329444028'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: question-classifier
+        targetType: answer
+      id: 1797328234383-acc0b52a-d712-4a61-b72c-d02266259f6d-1797329509227-target
+      source: '1797328234383'
+      sourceHandle: acc0b52a-d712-4a61-b72c-d02266259f6d
+      target: '1797329509227'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: question-classifier
+        targetType: answer
+      id: 1797328234383-6f7ffb7a-e92a-44a3-9166-1892896a7049-1797329530685-target
+      source: '1797328234383'
+      sourceHandle: 6f7ffb7a-e92a-44a3-9166-1892896a7049
+      target: '1797329530685'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: question-classifier
+        targetType: knowledge-retrieval
+      id: 1797328234383-2-1797335409214-target
+      source: '1797328234383'
+      sourceHandle: '2'
+      target: '1797335409214'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: knowledge-retrieval
+        targetType: llm
+      id: 1797335409214-source-1797335481497-target
+      source: '1797335409214'
+      sourceHandle: source
+      target: '1797335481497'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    - data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: llm
+        targetType: answer
+      id: 1797335481497-source-1797335750229-target
+      source: '1797335481497'
+      sourceHandle: source
+      target: '1797335750229'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+    nodes:
+    - data:
+        selected: false
+        title: User Input
+        type: start
+        variables: []
+      height: 73
+      id: '1797327815699'
+      position:
+        x: 80
+        y: 282
+      positionAbsolute:
+        x: 80
+        y: 282
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        classes:
+        - id: '1'
+          label: 查交易
+          name: 用户想知道自己某一笔交易的情况，比如状态、金额、是否到账。包括没给交易编号，但明显在问某一笔钱的情况。
+        - id: '2'
+          label: 查知识库
+          name: 用户问银行的一般规则和常识，比如到账时间、手续费、逾期后果，不针对某一笔交易。只要和银行业务有关都算，即使不确定资料库有没有。
+        - id: acc0b52a-d712-4a61-b72c-d02266259f6d
+          label: 转人工
+          name: Agent无法单独处理的任务，比如涉及资金安全的盗刷、同一笔交易的记录冲突等情况。
+        - id: 6f7ffb7a-e92a-44a3-9166-1892896a7049
+          label: 其他
+          name: 用户询问的信息与交易和银行规则不相关。和银行业务无关的问题，比如天气、闲聊。
+        model:
+          completion_params:
+            temperature: 0.7
+          mode: chat
+          name: gpt-5-nano
+          provider: langgenius/openai/openai
+        query_variable_selector:
+        - '1797327815699'
+        - sys.query
+        selected: false
+        title: Question Classifier
+        type: question-classifier
+        vision:
+          enabled: false
+      height: 262
+      id: '1797328234383'
+      position:
+        x: 382
+        y: 282
+      positionAbsolute:
+        x: 382
+        y: 282
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        answer: 查交易
+        selected: false
+        title: Answer 2
+        type: answer
+        variables: []
+      height: 100
+      id: '1797329444028'
+      position:
+        x: 680
+        y: 169.71719391037712
+      positionAbsolute:
+        x: 680
+        y: 169.71719391037712
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        answer: 转人工
+        selected: false
+        title: Answer 4
+        type: answer
+        variables: []
+      height: 100
+      id: '1797329509227'
+      position:
+        x: 674.3858596955189
+        y: 397.18993117004686
+      positionAbsolute:
+        x: 674.3858596955189
+        y: 397.18993117004686
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        answer: 其他
+        selected: false
+        title: Answer 5
+        type: answer
+        variables: []
+      height: 100
+      id: '1797329530685'
+      position:
+        x: 674.3858596955189
+        y: 509.7232697346358
+      positionAbsolute:
+        x: 674.3858596955189
+        y: 509.7232697346358
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        dataset_ids:
+        - 341v2USvUtgqXUirCS61W8+1sWbyYMdn/h/y6zh5NCZAeKgy+wOg4YhAThvLDjko
+        multiple_retrieval_config:
+          reranking_enable: false
+          reranking_mode: weighted_score
+          reranking_model:
+            model: qwen3-rerank
+            provider: langgenius/tongyi/tongyi
+          score_threshold: null
+          top_k: 1
+          weights:
+            keyword_setting:
+              keyword_weight: 0
+            vector_setting:
+              embedding_model_name: text-embedding-3-small
+              embedding_provider_name: langgenius/openai/openai
+              vector_weight: 1
+            weight_type: customized
+        query_attachment_selector: []
+        query_variable_selector:
+        - '1797327815699'
+        - sys.query
+        retrieval_mode: multiple
+        selected: false
+        title: Knowledge Retrieval
+        type: knowledge-retrieval
+      height: 90
+      id: '1797335409214'
+      position:
+        x: 680
+        y: 282
+      positionAbsolute:
+        x: 680
+        y: 282
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        context:
+          enabled: true
+          variable_selector:
+          - '1797335409214'
+          - result
+        model:
+          completion_params:
+            temperature: 0.7
+          mode: chat
+          name: gpt-5-nano
+          provider: langgenius/openai/openai
+        prompt_template:
+        - id: e90f0591-5466-4072-ad41-0b716774f9dc
+          role: system
+          text: '只根据下面的资料回答用户的问题。
+
+            资料里有答案时，如实转述资料原文。只回答用户问的内容，不要列举无关信息。资料里没有答案时，建议联系客服。不要编造信息。
+
+            资料：
+
+            {{#context#}}'
+        - id: 092180c9-fe2b-4d84-80eb-e21235358ee0
+          role: user
+          text: '{{#sys.query#}}'
+        selected: true
+        title: LLM
+        type: llm
+        vision:
+          enabled: false
+      height: 88
+      id: '1797335481497'
+      position:
+        x: 982
+        y: 282
+      positionAbsolute:
+        x: 982
+        y: 282
+      selected: true
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    - data:
+        answer: '{{#1797335481497.text#}}'
+        selected: false
+        title: Answer 4
+        type: answer
+        variables: []
+      height: 103
+      id: '1797335750229'
+      position:
+        x: 1284
+        y: 282
+      positionAbsolute:
+        x: 1284
+        y: 282
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      type: custom
+      width: 242
+      zIndex: 0
+    viewport:
+      x: 42.78485353452561
+      y: 273.1044474404017
+      zoom: 0.8962385384095903
+  rag_pipeline_variables: []

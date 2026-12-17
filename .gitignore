@@ -3,3 +3,6 @@ node_modules
 tests/rerun.md
 .env*.local
 .DS_Store
+
+# Dify 原始截图：含浏览器标签和账号名，只留在本地；公开的是裁过的版本
+docs/dify/raw/
