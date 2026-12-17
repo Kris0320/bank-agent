@@ -19,8 +19,8 @@ const TEXT: Record<Status, string> = {
 
 // 照 Google AI Studio 的 Rate Limit 页：数据放在浅边框的圆角容器里，表头灰字、行间细线
 const BOX = 'rounded-xl border border-ink/10 bg-white';
-const TH = 'px-4 py-3 text-left text-[13px] font-normal text-ink/50';
-const TD = 'px-4 py-3.5 align-top';
+const TH = 'px-5 py-3 text-left text-[13px] font-normal text-ink/50';
+const TD = 'px-5 py-3.5 align-top';
 
 const money = (n: number) => `$${n.toFixed(4)}`;
 
@@ -334,7 +334,7 @@ export function EvalView() {
                       <th
                         colSpan={3 + RUNS.length}
                         scope="colgroup"
-                        className="border-t border-ink/[0.06] bg-ink/[0.02] px-4 py-2 text-left text-[12px] font-medium text-ink/55"
+                        className="border-t border-ink/[0.06] bg-ink/[0.02] px-5 py-2 text-left text-[12px] font-medium text-ink/55"
                       >
                         {g.title}
                       </th>
@@ -349,7 +349,7 @@ export function EvalView() {
                             on ? 'bg-ink/[0.05]' : 'hover:bg-ink/[0.025]'
                           }`}
                         >
-                          <td className="py-2.5 pl-4 pr-1 tabular-nums text-ink/45">{c.id}</td>
+                          <td className="py-2.5 pl-5 pr-1 tabular-nums text-ink/45">{c.id}</td>
                           <td className="px-2 py-2.5">
                             <button
                               type="button"

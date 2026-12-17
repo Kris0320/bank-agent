@@ -159,8 +159,9 @@ export default function Page() {
             <ScenarioDemo />
           </div>
 
-          <div hidden={view !== 'eval'} className="px-4 pb-12 pt-6 md:px-8 md:pt-8">
-            <div className="mx-auto max-w-[1180px]">
+          {/* 和另外两页同一套边距：左边 24px、标题行在同一高度，内容不居中 */}
+          <div hidden={view !== 'eval'} className="px-4 pb-12 pt-4 md:px-6">
+            <div className="max-w-[1180px]">
               <PageHeader
                 title={active.title}
                 badge={'badge' in active ? active.badge : undefined}
