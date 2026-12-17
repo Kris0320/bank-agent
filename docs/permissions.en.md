@@ -4,6 +4,8 @@ English · [中文](permissions.md)
 
 Updated: 2026-12-13
 
+> Implementation status: "Look up transaction status" and "Look up bank guidance" are built into the chat agent (`src/agent.ts`). "Prepare a ticket" and "Submit a ticket" exist only in the ticket confirmation demo page (`web/`): confirmation, submission and verification run on the server, while the agent's steps on the page are simulated. The chat agent is not connected to these two tools yet.
+
 Criteria: ① Can a mistake be undone? ② Who bears the consequences, and how serious are they? ③ How reliable is the agent's judgement?
 
 | Action                     | Tool                     | Level                        | Reason                                                                                                | What enforces it                                                                                                                                                                                                                                                                                                                                                   |
