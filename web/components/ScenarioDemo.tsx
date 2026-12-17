@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { TicketThread, useTicketSteps } from '@/components/TicketThread';
 import { TraceTimeline, applyTicketEvents } from '@/components/TraceTimeline';
 import { BOT_TEXT, BotTurn, UserTurn } from '@/components/Chat';
-import { BTN_GHOST, BTN_SOFT, Icons, PageHeader } from '@/components/Console';
+import { BTN_GHOST, Icons, PageHeader } from '@/components/Console';
 import type { Scenario } from '@/lib/mock-bank';
 import type { Action, TicketView } from '@/lib/tickets';
 
@@ -59,6 +59,9 @@ export function ScenarioDemo() {
   const [mobile, setMobile] = useState(false);
   // null = 跟着屏幕宽度（宽屏打开、窄屏收起）；点过按钮以后按点的来
   const [showTrace, setShowTrace] = useState<boolean | null>(null);
+  useEffect(() => {
+    setShowTrace((v) => v ?? window.matchMedia('(min-width: 1280px)').matches);
+  }, []);
   const started = useRef(false);
   const latestStart = useRef(0);
   const chatRef = useRef<HTMLDivElement>(null);
@@ -233,15 +236,15 @@ export function ScenarioDemo() {
                   ))}
                 </div>
                 <button type="button" onClick={() => start(scenario)} disabled={submitting} className={BTN_GHOST}>
-                  <Icons.plus />
+                  <Icons.refresh />
                   <span className="hidden sm:inline">重新开始</span>
                 </button>
                 <button
                   type="button"
                   onClick={toggleTrace}
-                  aria-pressed={showTrace ?? undefined}
+                  aria-pressed={!!showTrace}
                   aria-controls="scenario-trace"
-                  className={BTN_SOFT}
+                  className={`${BTN_GHOST} aria-pressed:bg-ink/[0.07] aria-pressed:text-ink`}
                 >
                   <Icons.panel />
                   后台面板
@@ -374,7 +377,8 @@ export function ScenarioDemo() {
       >
         <div className="flex h-14 flex-none items-center justify-between pl-5 pr-3">
           <h2 className="text-[15px] font-medium">程序在做什么</h2>
-          <button type="button" onClick={() => setShowTrace(false)} aria-label="收起后台面板" className={BTN_GHOST}>
+          {/* 宽屏时页头的「后台面板」按钮就能开关，叉只在窄屏的抽屉里出现 */}
+          <button type="button" onClick={() => setShowTrace(false)} aria-label="收起后台面板" className={`${BTN_GHOST} xl:hidden`}>
             <Icons.close />
           </button>
         </div>

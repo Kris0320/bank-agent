@@ -12,7 +12,7 @@ import {
   UserTurn,
 } from '@/components/Chat';
 import { ActionButtons, TICKET_COPY } from '@/components/TicketCard';
-import { BTN_GHOST, BTN_SOFT, Icons, PageHeader } from '@/components/Console';
+import { BTN_GHOST, Icons, PageHeader } from '@/components/Console';
 import { Composer } from '@/components/Composer';
 import {
   TraceLegend,
@@ -91,6 +91,9 @@ export function LiveDemo() {
   const [note, setNote] = useState('');
   // 后台面板：null 表示按屏幕默认（1280 以上打开成右侧一栏，以下收起成抽屉）
   const [showTrace, setShowTrace] = useState<boolean | null>(null);
+  useEffect(() => {
+    setShowTrace((v) => v ?? window.matchMedia('(min-width: 1280px)').matches);
+  }, []);
   const chatRef = useRef<HTMLDivElement>(null);
   const traceRef = useRef<HTMLDivElement>(null);
   const shownTicketEvents = useRef({ id: '', count: 0 });
@@ -257,7 +260,6 @@ export function LiveDemo() {
     : undefined;
   // 输入框工具行右边的小字
   const quota = replay ? '本地回放 · 不占次数' : remaining !== null ? `还能问 ${remaining} 句` : '';
-  const traceOpen = showTrace ?? undefined;
 
   // 照 Google AI Studio 的 Playground：左边对话一栏（页头、对话、输入框），右边后台面板从顶到底一栏，
   // 两栏之间只有一条竖线；页头和对话之间不画线
@@ -277,7 +279,7 @@ export function LiveDemo() {
                   <Icons.plus />
                   <span className="hidden sm:inline">新对话</span>
                 </button>
-                <button type="button" onClick={toggleTrace} aria-pressed={traceOpen} aria-controls="trace-panel" className={BTN_SOFT}>
+                <button type="button" onClick={toggleTrace} aria-pressed={!!showTrace} aria-controls="trace-panel" className={`${BTN_GHOST} aria-pressed:bg-ink/[0.07] aria-pressed:text-ink`}>
                   <Icons.panel />
                   后台面板
                 </button>
@@ -435,7 +437,8 @@ export function LiveDemo() {
         >
           <div className="flex h-14 flex-none items-center justify-between pl-5 pr-3">
             <h2 className="text-[15px] font-medium">程序在做什么</h2>
-            <button type="button" onClick={() => setShowTrace(false)} aria-label="收起后台面板" className={BTN_GHOST}>
+            {/* 宽屏时页头的「后台面板」按钮就能开关，叉只在窄屏的抽屉里出现 */}
+          <button type="button" onClick={() => setShowTrace(false)} aria-label="收起后台面板" className={`${BTN_GHOST} xl:hidden`}>
               <Icons.close />
             </button>
           </div>
