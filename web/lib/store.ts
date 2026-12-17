@@ -102,8 +102,23 @@ function redisStore(redis: Redis): Store {
   };
 }
 
-const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
-const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
+// 连接信息的变量名取决于在 Vercel 里连数据库时选的前缀（KV_、STORAGE_、UPSTASH_REDIS_ 等），
+// 先认两个常见的名字，再找任何 ..._REST_URL / ..._REST_API_URL 和配对的 token（做法同 signal-app）
+function redisEnv(): [string, string] | [undefined, undefined] {
+  const env = process.env;
+  for (const [u, t] of [
+    ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN'],
+    ['KV_REST_API_URL', 'KV_REST_API_TOKEN'],
+  ])
+    if (env[u] && env[t]) return [env[u]!, env[t]!];
+  for (const name of Object.keys(env)) {
+    const m = name.match(/^(.*)_REST_(API_)?URL$/);
+    const token = m ? env[`${m[1]}_REST_${m[2] ?? ''}TOKEN`] : undefined;
+    if (m && token && /^https:\/\//.test(env[name] ?? '')) return [env[name]!, token];
+  }
+  return [undefined, undefined];
+}
+const [url, token] = redisEnv();
 
 export const usingRedis = Boolean(url && token);
 export const store: Store = usingRedis ? redisStore(new Redis({ url: url!, token: token! })) : memoryStore;

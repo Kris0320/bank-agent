@@ -6,7 +6,9 @@ import { DAY, store } from './store';
 
 export const QUESTIONS_PER_VISITOR = 10;
 export const MAX_QUESTION_CHARS = 300;
-export const DAILY_BUDGET_USD = Number(process.env.DAILY_BUDGET_USD ?? 0.5);
+// 环境变量填错或空着（Number('') 是 0，会把所有提问都挡掉），就用默认的 0.5
+const parsedBudget = Number(process.env.DAILY_BUDGET_USD);
+export const DAILY_BUDGET_USD = parsedBudget > 0 ? parsedBudget : 0.5;
 
 const today = () => new Date().toISOString().slice(0, 10);
 const K = {
