@@ -10,6 +10,8 @@ const config: Config = {
         ink: '#1D1D1F',
         muted: '#6E6E73',
         surface: '#F5F5F7',
+        // 左侧菜单底色：冷中性灰，和对话里的蓝色强调协调；不用明显的蓝，免得和按钮抢、像银行品牌色
+        canvas: '#F5F5F7',
       },
       fontFamily: {
         sans: [

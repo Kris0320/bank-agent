@@ -1,81 +1,172 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { LiveDemo } from '@/components/LiveDemo';
 import { ScenarioDemo } from '@/components/ScenarioDemo';
+import { EvalView } from '@/components/EvalView';
+import { Icons, PageHeader } from '@/components/Console';
 
 const VIEWS = [
   {
     key: 'live',
-    tab: '和 agent 对话',
+    group: '演示',
+    nav: '调试台',
+    icon: Icons.chat,
+    title: '和 agent 对话',
     intro: (
       <>
         真实调用 Claude 回答。它能查交易、转述银行事先写好的指引；遇到两个系统记录冲突，会准备一张工单草稿，
-        <strong className="font-semibold">但只有你点了「确认提交」，工单才会发给银行。</strong>
+        <strong className="font-medium text-ink/85">但只有你点了「确认提交」，工单才会发给银行。</strong>
         后台面板显示每一步程序做了什么、拦下了什么。
       </>
     ),
   },
   {
     key: 'scenarios',
-    tab: '银行系统出故障时',
+    group: '演示',
+    nav: '场景演示',
+    icon: Icons.branch,
+    title: '银行系统出故障时',
     intro: (
       <>
         工单发出去以后，银行可能拒绝、没有回应，或者回应丢了。这些情况在真实对话里很难碰到，所以这里用写好的对话，
-        <strong className="font-semibold">只模拟银行的回应</strong>
+        <strong className="font-medium text-ink/85">只模拟银行的回应</strong>
         ；工单的确认、提交和核实仍由服务端程序执行。选一种回应，再操作卡片。
+      </>
+    ),
+  },
+  {
+    key: 'eval',
+    group: '评估',
+    nav: '测试评估',
+    icon: Icons.checks,
+    title: '测试评估',
+    intro: (
+      <>
+        44 条固定用例，覆盖正常查询、追问、转人工、工具出错、数据冲突和越权。每改一版就重跑全部，
+        <strong className="font-medium text-ink/85">再逐条看回答</strong>
+        ，因为脚本通过不等于回答没问题。下面是六次完整运行的真实结果。
       </>
     ),
   },
 ] as const;
 
+type ViewKey = (typeof VIEWS)[number]['key'];
+const GROUP_NAMES = ['演示', '评估'] as const;
+const isView = (k: string): k is ViewKey => VIEWS.some((v) => v.key === k);
+
+const NOTICE = '个人练习项目，全部使用模拟数据，和任何银行无关。请不要输入真实的卡号、密码或验证码。';
+const REPO = 'https://github.com/Kris0320/bank-agent';
+
 export default function Page() {
-  const [view, setView] = useState<(typeof VIEWS)[number]['key']>('live');
+  const [view, setView] = useState<ViewKey>('live');
   const active = VIEWS.find((v) => v.key === view)!;
+  const mainRef = useRef<HTMLElement>(null);
 
+  // 地址栏 #eval 这样的锚点可以直接打开某一页，方便分享
+  useEffect(() => {
+    const fromHash = () => {
+      const k = window.location.hash.slice(1);
+      if (isView(k)) setView(k);
+    };
+    fromHash();
+    window.addEventListener('hashchange', fromHash);
+    return () => window.removeEventListener('hashchange', fromHash);
+  }, []);
+
+  function go(k: ViewKey) {
+    setView(k);
+    history.replaceState(null, '', k === 'live' ? window.location.pathname : `#${k}`);
+    mainRef.current?.scrollTo({ top: 0 });
+  }
+
+  // 照 Google AI Studio：没有顶栏。左侧菜单（灰底）放产品名、页面和 GitHub；右边整块白底就是工作区。
+  // 只分两块，不再套面板；只有工作区滚动。小屏时菜单变成顶部一行
   return (
-    <main className="mx-auto max-w-[1180px] px-4 py-12 md:px-6 md:py-16">
-      <h1 className="text-[32px] font-semibold leading-tight md:text-[44px]">模拟银行客服 agent</h1>
-      <p className="mt-2 text-[13px] leading-[1.6] text-muted">
-        个人练习项目，全部使用模拟数据，和任何银行无关。请不要输入真实的卡号、密码或验证码。 ·{' '}
-        <a
-          href="https://github.com/Kris0320/bank-agent"
-          className="underline underline-offset-2 hover:text-ink"
-          target="_blank"
-          rel="noreferrer"
-        >
-          GitHub
-        </a>
-      </p>
-
-      <div role="tablist" aria-label="演示" className="mt-8 flex gap-1 border-b border-ink/10">
-        {VIEWS.map((v) => (
-          <button
-            key={v.key}
-            type="button"
-            role="tab"
-            aria-selected={view === v.key}
-            onClick={() => setView(v.key)}
-            className={`-mb-px border-b-2 px-3 pb-3 text-[15px] transition-colors duration-200 ease-apple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3a6fb8]/40 ${
-              view === v.key ? 'border-[#3a6fb8] font-medium text-ink' : 'border-transparent text-ink/60 hover:text-ink/80'
-            }`}
+    <div className="flex h-dvh flex-col bg-white lg:flex-row">
+      <aside className="flex-none bg-canvas lg:flex lg:w-[232px] lg:flex-col">
+        <div className="flex h-12 items-center justify-between gap-3 px-4 lg:h-16 lg:px-5">
+          <p className="truncate text-[16px] font-semibold text-ink">模拟银行客服 agent</p>
+          <a
+            href={REPO}
+            target="_blank"
+            rel="noreferrer"
+            aria-label="GitHub 仓库"
+            className="flex h-8 w-8 flex-none items-center justify-center rounded-lg text-ink/60 hover:bg-ink/[0.05] hover:text-ink lg:hidden"
           >
-            {v.tab}
-          </button>
-        ))}
-      </div>
-
-      <p className="mt-5 max-w-[72ch] text-[15px] leading-[1.7] md:text-[16px]">{active.intro}</p>
-
-      <div className="mt-6">
-        {/* 两个视图都保留在页面上，切换时不丢掉对话 */}
-        <div hidden={view !== 'live'}>
-          <LiveDemo />
+            <Icons.github />
+          </a>
         </div>
-        <div hidden={view !== 'scenarios'}>
-          <ScenarioDemo />
+        <nav aria-label="页面" className="px-3 pb-2 lg:flex-1">
+          <div className="flex gap-1 overflow-x-auto lg:block lg:space-y-5">
+            {GROUP_NAMES.map((g) => (
+              <div key={g} className="contents lg:block">
+                <p className="hidden px-3 pb-1 text-[12px] text-ink/45 lg:block">{g}</p>
+                <ul className="contents lg:block lg:space-y-0.5">
+                  {VIEWS.filter((v) => v.group === g).map((v) => {
+                    const on = v.key === view;
+                    const Icon = v.icon;
+                    return (
+                      <li key={v.key} className="flex-none">
+                        <button
+                          type="button"
+                          aria-current={on ? 'page' : undefined}
+                          onClick={() => go(v.key)}
+                          className={`flex w-full items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-left text-[14px] transition-colors duration-200 ease-apple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20 lg:h-10 lg:py-0 ${
+                            on ? 'bg-ink/[0.07] font-medium text-ink' : 'text-ink/70 hover:bg-ink/[0.04] hover:text-ink'
+                          }`}
+                        >
+                          <span className={on ? 'text-ink' : 'text-ink/55'}>
+                            <Icon />
+                          </span>
+                          {v.nav}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </nav>
+        {/* 菜单底部：说明 + GitHub（照 AI Studio 把账号、设置这类放在左下角） */}
+        <div className="hidden space-y-3 px-5 pb-5 lg:block">
+          <p className="text-[12px] leading-[1.7] text-ink/45">{NOTICE}</p>
+          <a
+            href={REPO}
+            target="_blank"
+            rel="noreferrer"
+            className="-mx-2 flex items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] text-ink/65 hover:bg-ink/[0.05] hover:text-ink"
+          >
+            <Icons.github />
+            GitHub 仓库
+          </a>
         </div>
-      </div>
-    </main>
+      </aside>
+
+        <main
+          ref={mainRef}
+          className="min-h-0 min-w-0 flex-1 overflow-y-auto"
+        >
+          {/* 调试台自己占满工作区；切走时保留在页面上，不丢掉对话 */}
+          <div hidden={view !== 'live'} className="h-full">
+            <LiveDemo />
+          </div>
+
+          <div hidden={view === 'live'} className="px-4 pb-12 pt-6 md:px-8 md:pt-8">
+            <div className="mx-auto max-w-[1180px]">
+              <PageHeader title={active.title} desc={active.intro} />
+              <p className="mt-2 text-[12px] leading-[1.6] text-ink/50 lg:hidden">{NOTICE}</p>
+              <div className="mt-8">
+                {/* 场景演示同样一直保留，切走再回来不丢状态 */}
+                <div hidden={view !== 'scenarios'}>
+                  <ScenarioDemo />
+                </div>
+                {view === 'eval' && <EvalView />}
+              </div>
+            </div>
+          </div>
+        </main>
+    </div>
   );
 }

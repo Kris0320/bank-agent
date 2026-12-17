@@ -254,7 +254,7 @@ export function ResponseCard({
       aria-label={label}
       // 宽度按卡片类型：冲突对照表 736，其余状态卡 420
       style={{ width: conflict ? 736 : 420, maxWidth: '100%' }}
-      className="rounded-2xl rounded-tl-md bg-white p-4 shadow-[0px_2px_4px_0px_rgba(83,82,117,0.06)]"
+      className="rounded-2xl rounded-tl-md bg-white p-4 shadow-[0_0_0_1px_rgba(29,29,31,0.08),0px_2px_4px_0px_rgba(83,82,117,0.06)]"
     >
       {/* 有灰底内容块的卡：图标只跟标题放在一行，描述和下面所有内容共用卡片左边缘。
           （短状态卡才让描述缩进对齐标题，见 TicketCard） */}

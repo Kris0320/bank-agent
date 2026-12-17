@@ -197,7 +197,7 @@ export function TicketCard({
     <section
       aria-label={copy.title}
       style={{ width: mobile ? 344 : 420, maxWidth: '100%' }}
-      className="rounded-2xl rounded-tl-md bg-white p-4 shadow-[0px_2px_4px_0px_rgba(83,82,117,0.06)]"
+      className="rounded-2xl rounded-tl-md bg-white p-4 shadow-[0_0_0_1px_rgba(29,29,31,0.08),0px_2px_4px_0px_rgba(83,82,117,0.06)]"
     >
       <div className="flex gap-3">
         <Disc icon={copy.icon} />

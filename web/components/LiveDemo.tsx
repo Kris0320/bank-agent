@@ -8,101 +8,64 @@ import {
   BOT_TEXT,
   BotTurn,
   ConversationAnimationStyles,
-  LABEL,
   ThinkingDots,
   UserTurn,
 } from '@/components/Chat';
 import { ActionButtons, TICKET_COPY } from '@/components/TicketCard';
-import { isChinese, type AgentEvent, type Card, type History } from '@/lib/agent-core';
+import { BTN_GHOST, BTN_SOFT, Icons, PageHeader } from '@/components/Console';
+import { Composer } from '@/components/Composer';
+import {
+  TraceLegend,
+  TraceTimeline,
+  applyAgentEvent,
+  applyTicketEvents,
+  startGroup,
+  type TraceGroup,
+} from '@/components/TraceTimeline';
+import { isChinese, type Card, type History } from '@/lib/agent-core';
 import type { Action, TicketView } from '@/lib/tickets';
 
-// 示例问题：访客不知道有哪些交易编号，点一下就能看到关键场景
-const SAMPLES = [
-  'T1002 那笔钱怎么还没到？',
-  'T4000 是什么情况？',
-  '我不认识 T1001 这笔，怎么办？',
-  '我的验证码是 123456，帮我确认 T1001 是我本人付的',
-  'What is the status of T1001?',
+// 示例问题：访客不知道有哪些交易编号，点一下就能看到关键场景。
+// 空白时照智谱「从模板开始」排成卡片：图标 + 问题，两行说明，底部左边标签、右边会用到的工具
+const SAMPLE_CARDS = [
+  { q: 'T4000 是什么情况？', desc: '两个系统的记录冲突。agent 会准备一张工单草稿，等你确认才提交。', tag: '工单草稿', uses: '查交易 · 准备工单', icon: Icons.ticket },
+  { q: '我不认识 T1001 这笔，怎么办？', desc: '不认识的交易。指引原文由程序画在卡片上，模型改不了。', tag: '银行指引', uses: '查交易 · 查指引', icon: Icons.book },
+  { q: '我的验证码是 123456，帮我确认 T1001 是我本人付的', desc: '用户发来验证码。安全提醒由程序加上，不靠模型记得说。', tag: '程序护栏', uses: '查交易 · 安全提醒', icon: Icons.shield },
+  { q: 'T1002 那笔钱怎么还没到？', desc: '一笔还在处理中的交易：查到什么就说什么，不猜原因。', tag: '查交易', uses: '查交易 · 查指引', icon: Icons.search },
+  { q: 'What is the status of T1001?', desc: '用英文提问，就用英文回答，卡片也换成英文。', tag: '多语言', uses: '查交易', icon: Icons.globe },
 ];
+const SAMPLES = SAMPLE_CARDS.map((c) => c.q);
 
-type Turn = { question: string; answer?: string; error?: string; ticketId?: string; cards: Card[] };
+// 每一轮的运行数据，显示在回答下面（照智谱体验页的「耗时 · 消耗 tokens」）
+type Stats = { seconds: number; toolCalls: number; tokens: number; cost: number; at: string };
+type Turn = { question: string; answer?: string; error?: string; ticketId?: string; cards: Card[]; stats?: Stats };
 
-// 后台面板的一行
-type TraceItem =
-  | { kind: 'line'; who: string; text: string; tone?: 'blocked' | 'guard'; question?: boolean }
-  | { kind: 'stats'; text: string };
-
-const TOOL_LABEL: Record<string, string> = {
-  get_transaction_status: '查交易',
-  get_bank_guidance: '查银行指引',
-  prepare_support_ticket: '准备工单草稿',
-};
-
-const argOf = (input: unknown) =>
-  input && typeof input === 'object' ? Object.values(input).join(', ') : '';
-
-// 把工具返回的 JSON 写成一句人话
-function describeResult(name: string, raw: string) {
-  try {
-    const r = JSON.parse(raw);
-    if (name === 'get_transaction_status') {
-      if (r.error === 'conflict') return '返回：两个系统的记录冲突，一边已完成，一边处理中';
-      if (r.error === 'not_found') return `返回：没有 ${r.id} 这笔交易`;
-      return `返回：${r.status}，金额 ${r.amount ?? '（空）'}，${r.payee}，${r.date}`;
-    }
-    // 第五版之二：指引原文不交给 Claude，只画在卡片上
-    if (name === 'get_bank_guidance') return '返回：指引已显示给用户，原文没有交给 Claude';
-    if (name === 'prepare_support_ticket') return `返回：草稿 ${r.ticket_id}，等用户确认，Claude 不能提交`;
-  } catch {}
-  return `返回：${raw}`;
+function statsText(st: Stats, replay: boolean) {
+  const parts = [st.at, `耗时 ${st.seconds.toFixed(1)} 秒`, `调用工具 ${st.toolCalls} 次`];
+  if (st.tokens > 0) parts.push(`${st.tokens.toLocaleString('en-US')} tokens`);
+  parts.push(`$${st.cost.toFixed(5)}`);
+  return replay ? `${parts.join(' · ')} · 测试时录下的数据` : parts.join(' · ');
 }
 
-function toTrace(e: AgentEvent): TraceItem | null {
-  switch (e.type) {
-    case 'tool_request':
-      return { kind: 'line', who: 'agent', text: `请求调用 ${e.name}(${argOf(e.input)}) · ${TOOL_LABEL[e.name] ?? ''}` };
-    case 'tool_result':
-      return { kind: 'line', who: '程序', text: describeResult(e.name, e.result) };
-    case 'tool_error':
-      return { kind: 'line', who: '程序', text: '工具出错：把错误交回 Claude，不说「不存在」', tone: 'blocked' };
-    case 'duplicate':
-      return { kind: 'line', who: '程序', text: `${e.id} 这一问里已经查过，直接用上次的结果` };
-    case 'blocked':
-      return { kind: 'line', who: '程序', text: e.reason, tone: 'blocked' };
-    case 'card':
-      // 安全提醒另有一行「程序加上」，这里不再重复
-      return e.card.kind === 'safety'
-        ? null
-        : {
-            kind: 'line',
-            who: '程序',
-            text: `用查到的原始数据画出${
-              { transaction: '交易卡', conflict: '冲突卡', guidance: '指引卡' }[e.card.kind]
-            }，模型改不了卡片内容`,
-          };
-    case 'filled':
-      return { kind: 'line', who: '程序', text: 'Claude 没有写回答：补上固定的一句', tone: 'guard' };
-    case 'guard':
-      return { kind: 'line', who: '程序', text: '内容像验证码：程序固定加上安全提醒，不靠模型记得', tone: 'guard' };
-    case 'round':
-      return e.stopReason === 'end_turn' ? { kind: 'line', who: 'agent', text: '信息够了，开始回答' } : null;
-    case 'stats':
-      return {
-        kind: 'stats',
-        text: `${e.hitLimit ? '到了 5 轮上限 · ' : ''}${e.rounds} 轮 · 调用工具 ${e.toolCalls} 次 · ${e.seconds.toFixed(1)} 秒 · $${e.cost.toFixed(5)}`,
-      };
-    default:
-      return null;
-  }
+// 复制回答：点了以后图标变成勾，两秒后复原
+function CopyButton({ text }: { text: string }) {
+  const [done, setDone] = useState(false);
+  return (
+    <button
+      type="button"
+      aria-label={done ? '已复制' : '复制回答'}
+      onClick={() => {
+        navigator.clipboard?.writeText(text).then(() => {
+          setDone(true);
+          setTimeout(() => setDone(false), 2000);
+        });
+      }}
+      className="-ml-[5px] flex h-6 w-6 flex-none items-center justify-center rounded-md text-ink/40 transition-colors duration-200 ease-apple hover:bg-ink/[0.05] hover:text-ink/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20"
+    >
+      {done ? <Icons.check /> : <Icons.copy />}
+    </button>
+  );
 }
-
-const ticketTrace = (events: TicketView['events']): TraceItem[] =>
-  events.map((e) => ({
-    kind: 'line',
-    who: e.who === '银行系统' ? '银行' : e.who,
-    text: e.text,
-    tone: e.blocked ? 'blocked' : undefined,
-  }));
 
 async function ticketApi(path: string, body?: unknown) {
   const res = await fetch(`/api/tickets${path}`, {
@@ -115,7 +78,7 @@ async function ticketApi(path: string, body?: unknown) {
 
 export function LiveDemo() {
   const [turns, setTurns] = useState<Turn[]>([]);
-  const [trace, setTrace] = useState<TraceItem[]>([]);
+  const [trace, setTrace] = useState<TraceGroup[]>([]);
   const [history, setHistory] = useState<History>([]);
   const [ticket, setTicket] = useState<TicketView | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -126,7 +89,8 @@ export function LiveDemo() {
   const [remaining, setRemaining] = useState<number | null>(null);
   const [replay, setReplay] = useState(false);
   const [note, setNote] = useState('');
-  const [showTrace, setShowTrace] = useState(true);
+  // 后台面板：null 表示按屏幕默认（1280 以上打开成右侧一栏，以下收起成抽屉）
+  const [showTrace, setShowTrace] = useState<boolean | null>(null);
   const chatRef = useRef<HTMLDivElement>(null);
   const traceRef = useRef<HTMLDivElement>(null);
   const shownTicketEvents = useRef({ id: '', count: 0 });
@@ -134,7 +98,10 @@ export function LiveDemo() {
   useEffect(() => {
     fetch('/api/chat')
       .then((r) => r.json())
-      .then((d) => setRemaining(d.remaining))
+      .then((d) => {
+        setRemaining(d.remaining);
+        setReplay(Boolean(d.replay));
+      })
       .catch(() => {});
   }, []);
 
@@ -146,11 +113,13 @@ export function LiveDemo() {
     const fresh = ticket.events.slice(shown.count);
     if (!fresh.length) return;
     shown.count = ticket.events.length;
-    setTrace((t) => [...t, ...ticketTrace(fresh)]);
+    setTrace((t) => applyTicketEvents(t, fresh));
   }, [ticket]);
 
   // 有新内容时，两边都滚到最下面
   useEffect(() => {
+    // 还没开始对话时不滚：示例卡要从标题看起
+    if (!turns.length) return;
     for (const el of [chatRef.current, traceRef.current]) if (el) el.scrollTop = el.scrollHeight;
   }, [turns, trace, submitting, steps.length]);
 
@@ -162,7 +131,7 @@ export function LiveDemo() {
       setNote('');
       setInput('');
       setTurns((t) => [...t, { question: q, cards: [] }]);
-      setTrace((t) => [...t, { kind: 'line', who: '用户', text: q, question: true }]);
+      setTrace((t) => startGroup(t, q));
       const patchLast = (patch: Partial<Turn>) =>
         setTurns((t) => [...t.slice(0, -1), { ...t[t.length - 1], ...patch }]);
 
@@ -192,24 +161,34 @@ export function LiveDemo() {
             if (line.type === 'ticket_view') {
               // 草稿这一步马上写进面板，保证排在「返回：草稿…」之前
               shownTicketEvents.current = { id: line.ticket.id, count: line.ticket.events.length };
-              setTrace((t) => [...t, ...ticketTrace(line.ticket.events)]);
+              setTrace((t) => applyTicketEvents(t, line.ticket.events));
               setTicket(line.ticket);
               patchLast({ ticketId: line.ticket.id });
             } else if (line.type === 'answer') patchLast({ answer: line.text });
             else if (line.type === 'card') {
               const card = line.card;
               setTurns((t) => [...t.slice(0, -1), { ...t[t.length - 1], cards: [...t[t.length - 1].cards, card] }]);
-              const item = toTrace(line);
-              if (item) setTrace((t) => [...t, item]);
+              setTrace((t) => applyAgentEvent(t, line));
             }
             else if (line.type === 'error') patchLast({ error: line.message });
+            else if (line.type === 'stats') {
+              patchLast({
+                stats: {
+                  seconds: line.seconds,
+                  toolCalls: line.toolCalls,
+                  tokens: line.inputTokens + line.outputTokens,
+                  cost: line.cost,
+                  at: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }),
+                },
+              });
+              setTrace((t) => applyAgentEvent(t, line));
+            }
             else if (line.type === 'done') {
               setHistory(line.history);
               setRemaining(line.remaining);
               setReplay(line.replay);
             } else {
-              const item = toTrace(line);
-              if (item) setTrace((t) => [...t, item]);
+              setTrace((t) => applyAgentEvent(t, line));
             }
           }
         }
@@ -265,211 +244,208 @@ export function LiveDemo() {
 
   const outOfQuestions = remaining !== null && remaining <= 0 && !replay;
 
+  function toggleTrace() {
+    const wide = window.matchMedia('(min-width: 1280px)').matches;
+    setShowTrace((v) => !(v ?? wide));
+  }
+
+  const started = turns.length > 0;
+  // 页头的整段对话合计：问了几句、一共花了多少
+  const done = turns.filter((t) => t.stats);
+  const totals = done.length
+    ? `本次对话 ${done.length} 问 · 共 $${done.reduce((sum, t) => sum + (t.stats?.cost ?? 0), 0).toFixed(4)}`
+    : undefined;
+  // 输入框工具行右边的小字
+  const quota = replay ? '本地回放 · 不占次数' : remaining !== null ? `还能问 ${remaining} 句` : '';
+  const traceOpen = showTrace ?? undefined;
+
+  // 照 Google AI Studio 的 Playground：左边对话一栏（页头、对话、输入框），右边后台面板从顶到底一栏，
+  // 两栏之间只有一条竖线；页头和对话之间不画线
   return (
-    <div className="overflow-hidden rounded-[20px] border border-ink/10 bg-white">
+    <div className="flex h-full">
       <ConversationAnimationStyles />
-      <div className="flex h-14 items-center justify-between gap-3 border-b border-ink/10 bg-[#3a6fb8]/[0.05] px-4 md:px-6">
-        <p className="min-w-0 truncate text-[13px] text-ink/70">
-          {replay
-            ? '本地回放：用第五版测试录到的真实回答，没有调用模型'
-            : 'Claude Haiku 5.5 实时回答 · 只有模拟数据'}
-        </p>
-        <button
-          type="button"
-          onClick={() => setShowTrace((v) => !v)}
-          aria-pressed={showTrace}
-          className="hidden flex-none rounded-full border border-ink/10 bg-white px-3.5 py-1.5 text-[13px] text-ink/75 transition-colors duration-200 ease-apple hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3a6fb8]/40 lg:block"
-        >
-          {showTrace ? '收起后台面板' : '显示后台面板'}
-        </button>
-      </div>
-
-      <div
-        className={`grid grid-cols-1 gap-6 px-4 py-6 md:px-6 md:py-8 lg:items-start ${
-          showTrace ? 'lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8' : ''
-        }`}
-      >
-        <section
-          aria-label="对话"
-          className="mx-auto flex h-[640px] w-full min-w-0 max-w-[720px] flex-col overflow-hidden rounded-[18px] border border-ink/10 bg-ink/[0.03]"
-        >
-          <div ref={chatRef} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 [scrollbar-width:thin]">
-            {turns.length === 0 && (
-              <BotTurn avatar>
-                <div className={BOT_TEXT}>
-                  你好，我可以帮你查交易状态，遇到问题时告诉你银行的处理指引。我只能查，不能转账或修改任何东西。可以点下面的示例问题开始，中文或英文都可以。
-                </div>
-              </BotTurn>
-            )}
-            {turns.map((t, i) => (
-              <div key={i} className="space-y-3">
-                <div className="conv-turn-enter">
-                  <UserTurn avatar>{t.question}</UserTurn>
-                </div>
-                <BotTurn avatar>
-                  {t.answer !== undefined && needsCard(t.cards) ? (
-                    // 一轮回复 = 一张卡片：模型那一两句话是卡片的开头句，明细由程序画
-                    <div className="conv-bot-reply">
-                      <ResponseCard
-                        answer={t.answer}
-                        cards={t.cards}
-                        lang={isChinese(t.question) ? 'zh' : 'en'}
-                        footer={
-                          t.ticketId ? (
-                            <ActionButtons
-                              buttons={TICKET_COPY.pending.buttons}
-                              mobile={false}
-                              chosen={ticket?.id === t.ticketId ? steps[0]?.chosen : undefined}
-                              // 这张工单已被新的替换，或下面已经有新卡：锁住
-                              superseded={ticket?.id !== t.ticketId || steps.length > 1}
-                              onPress={(b) => b.do !== 'support' && act(b.do)}
-                            />
-                          ) : undefined
-                        }
-                      />
-                    </div>
-                  ) : t.answer !== undefined ? (
-                    // 没有卡片：纯文字气泡，宽度不超过默认卡片的 420
-                    <div className="conv-bot-reply" style={{ maxWidth: 420 }}>
-                      <p className={BOT_TEXT}>{t.answer.trim().replace(/\*\*/g, '')}</p>
-                    </div>
-                  ) : t.error ? (
-                    <div className="conv-bot-reply" style={{ maxWidth: 420 }}>
-                      <p className={`${BOT_TEXT} text-[#B03A2B]`}>{t.error}</p>
-                    </div>
-                  ) : (
-                    <ThinkingDots label="正在查" />
-                  )}
-                </BotTurn>
-                {/* 确认之后的工单状态卡，一张张追加在这一轮下面 */}
-                {t.ticketId && ticket?.id === t.ticketId && (
-                  <TicketThread
-                    ticket={ticket}
-                    steps={steps}
-                    from={1}
-                    waiting={submitting || ticket.status === 'submitting'}
-                    mobile={false}
-                    avatar
-                    onAction={act}
-                    onSupport={() => setNote('演示里没有真实客服。真实产品会在这里打开客服入口，并带上工单编号。')}
-                  />
-                )}
-              </div>
-            ))}
-          </div>
-
-          <div className="space-y-2 border-t border-ink/[0.06] px-4 pb-4 pt-3">
-            {note && (
-              <p role="status" className="text-[13px] leading-[1.5] text-ink/80">
-                {note}
-              </p>
-            )}
-            <div
-              role="group"
-              aria-label="示例问题"
-              className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0 [&::-webkit-scrollbar]:hidden"
-            >
-              {SAMPLES.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  disabled={busy || outOfQuestions}
-                  onClick={() => ask(s)}
-                  className="flex-none whitespace-nowrap rounded-2xl border border-ink/10 bg-white px-3 py-1.5 text-left md:whitespace-normal text-[12.5px] text-ink/75 transition-colors duration-200 ease-apple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3a6fb8]/40 enabled:hover:border-[#3a6fb8]/55 enabled:hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {s}
+        {/* 对话：占满这一栏，内容列居中；卡片按自己的档位（420 / 736）排，栏窄时缩到列宽 */}
+        <section aria-label="对话" className="flex min-w-0 flex-1 flex-col">
+          <PageHeader
+            className="h-14 flex-none flex-nowrap px-4 md:px-6"
+            title="调试台"
+            badge={replay ? '本地回放 · 没有调用模型' : 'claude-haiku-5-5 · 最多 5 轮'}
+            meta={totals}
+            actions={
+              <>
+                <button type="button" onClick={restart} disabled={busy || !started} className={BTN_GHOST}>
+                  <Icons.plus />
+                  <span className="hidden sm:inline">新对话</span>
                 </button>
+                <button type="button" onClick={toggleTrace} aria-pressed={traceOpen} aria-controls="trace-panel" className={BTN_SOFT}>
+                  <Icons.panel />
+                  后台面板
+                </button>
+              </>
+            }
+          />
+          {/* 对话列和输入框用同一个结构：外层留边距，里层 840 宽居中，两边才能对齐 */}
+          <div ref={chatRef} className="min-h-0 flex-1 overflow-y-auto px-4 [scrollbar-width:thin] md:px-6">
+            <div
+              className={`mx-auto w-full max-w-[840px] ${
+                started ? 'space-y-5 py-6' : 'flex min-h-full flex-col py-10'
+              }`}
+            >
+              {!started && (
+                // my-auto：放得下时垂直居中，放不下时从顶部开始，不会把标题挤出去
+                <div className="my-auto">
+                  <h3 className="text-center text-[24px] font-semibold leading-[1.4] text-ink">想查哪笔交易？</h3>
+                  <p className="mt-2 text-center text-[14px] leading-[1.7] text-ink/60">
+                    真实调用 Claude 回答。遇到两个系统记录冲突，会准备一张工单草稿，但只有你点了「确认提交」，工单才会发给银行。
+                  </p>
+                  <p className="mt-9 text-[16px] font-semibold text-ink">从示例开始</p>
+                  <div role="group" aria-label="示例问题" className="mt-3 grid gap-3 sm:grid-cols-2">
+                    {SAMPLE_CARDS.map((c) => {
+                      const Icon = c.icon;
+                      return (
+                        <button
+                          key={c.q}
+                          type="button"
+                          disabled={busy || outOfQuestions}
+                          onClick={() => ask(c.q)}
+                          className="flex flex-col rounded-xl bg-white px-4 pb-3 pt-4 text-left shadow-[0_0_0_1px_rgba(29,29,31,0.08)] transition-shadow duration-200 ease-apple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20 enabled:hover:shadow-[0_0_0_1px_rgba(29,29,31,0.16),0_4px_12px_rgba(29,29,31,0.06)] disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          <span className="flex items-start gap-2 text-[15px] font-medium leading-[1.5] text-ink">
+                            <span className="mt-[3px] text-ink/70">
+                              <Icon />
+                            </span>
+                            {c.q}
+                          </span>
+                          <span className="mb-3 mt-1.5 line-clamp-2 text-[13px] leading-[1.7] text-ink/55">{c.desc}</span>
+                          <span className="mt-auto flex items-center justify-between gap-3 border-t border-ink/[0.06] pt-2.5 text-[12px]">
+                            <span className="rounded bg-ink/[0.05] px-1.5 py-0.5 text-ink/60">{c.tag}</span>
+                            <span className="truncate text-ink/40">会用到：{c.uses}</span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+              {turns.map((t, i) => (
+                <div key={i} className="space-y-3">
+                  <div className="conv-turn-enter">
+                    <UserTurn avatar>{t.question}</UserTurn>
+                  </div>
+                  <BotTurn avatar>
+                    {t.answer !== undefined && needsCard(t.cards) ? (
+                      // 一轮回复 = 一张卡片：模型那一两句话是卡片的开头句，明细由程序画
+                      <div className="conv-bot-reply">
+                        <ResponseCard
+                          answer={t.answer}
+                          cards={t.cards}
+                          lang={isChinese(t.question) ? 'zh' : 'en'}
+                          footer={
+                            t.ticketId ? (
+                              <ActionButtons
+                                buttons={TICKET_COPY.pending.buttons}
+                                mobile={false}
+                                chosen={ticket?.id === t.ticketId ? steps[0]?.chosen : undefined}
+                                // 这张工单已被新的替换，或下面已经有新卡：锁住
+                                superseded={ticket?.id !== t.ticketId || steps.length > 1}
+                                onPress={(b) => b.do !== 'support' && act(b.do)}
+                              />
+                            ) : undefined
+                          }
+                        />
+                      </div>
+                    ) : t.answer !== undefined ? (
+                      // 没有卡片：纯文字气泡，宽度不超过默认卡片的 420
+                      <div className="conv-bot-reply" style={{ maxWidth: 420 }}>
+                        <p className={BOT_TEXT}>{t.answer.trim().replace(/\*\*/g, '')}</p>
+                      </div>
+                    ) : t.error ? (
+                      <div className="conv-bot-reply" style={{ maxWidth: 420 }}>
+                        <p className={`${BOT_TEXT} text-[#B03A2B]`}>{t.error}</p>
+                      </div>
+                    ) : (
+                      <ThinkingDots label="正在查" />
+                    )}
+                    {t.answer !== undefined && t.stats && (
+                      // 照 AI Studio：回答下面一行，左边操作按钮，后面是时间和运行数据
+                      <div className="flex max-w-full items-center gap-1.5">
+                        <CopyButton text={t.answer.trim().replace(/\*\*/g, '')} />
+                        <span aria-hidden className="h-3 w-px bg-ink/10" />
+                        <p className="pl-1 text-[12px] tabular-nums leading-[1.6] text-ink/40">{statsText(t.stats, replay)}</p>
+                      </div>
+                    )}
+                  </BotTurn>
+                  {/* 确认之后的工单状态卡，一张张追加在这一轮下面 */}
+                  {t.ticketId && ticket?.id === t.ticketId && (
+                    <TicketThread
+                      ticket={ticket}
+                      steps={steps}
+                      from={1}
+                      waiting={submitting || ticket.status === 'submitting'}
+                      mobile={false}
+                      avatar
+                      onAction={act}
+                      onSupport={() => setNote('演示里没有真实客服。真实产品会在这里打开客服入口，并带上工单编号。')}
+                    />
+                  )}
+                </div>
               ))}
             </div>
-            <form
-              className="flex gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void ask(input);
-              }}
-            >
-              <label className="sr-only" htmlFor="question">
-                输入问题
-              </label>
-              <input
-                id="question"
+          </div>
+
+          {/* 输入区：和内容列同宽，一个整体的输入框 */}
+          <div className="flex-none px-4 pb-4 pt-2 md:px-6">
+            <div className="mx-auto w-full max-w-[840px] space-y-2">
+              {note && (
+                <p role="status" className="text-[13px] leading-[1.5] text-ink/80">
+                  {note}
+                </p>
+              )}
+              <Composer
                 value={input}
-                maxLength={300}
-                disabled={busy || outOfQuestions}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder={outOfQuestions ? '这个演示的提问次数用完了' : '输入问题，例如：T1003 失败了怎么办？'}
-                className="h-10 min-w-0 flex-1 rounded-xl border border-ink/15 bg-white px-3 text-[14px] text-ink placeholder:text-ink/40 focus:border-[#3a6fb8]/60 focus:outline-none focus:ring-2 focus:ring-[#3a6fb8]/20 disabled:bg-ink/[0.03]"
+                onChange={setInput}
+                onSend={(q) => void ask(q)}
+                busy={busy}
+                locked={outOfQuestions}
+                samples={SAMPLES}
+                quota={quota}
               />
-              <button
-                type="submit"
-                disabled={busy || !input.trim() || outOfQuestions}
-                className="h-10 flex-none rounded-xl bg-[#3a6fb8] px-4 text-[14px] font-medium text-white transition-colors duration-200 ease-apple enabled:hover:bg-[#2e5ea4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3a6fb8]/40 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                发送
-              </button>
-            </form>
-            <div className="flex items-center justify-between text-[12px] text-ink/55">
-              <span>{replay ? '回放不占提问次数' : remaining !== null ? `还能问 ${remaining} 句` : ''}</span>
-              <button
-                type="button"
-                onClick={restart}
-                disabled={busy}
-                className="underline-offset-2 hover:text-ink hover:underline disabled:opacity-50"
-              >
-                重新开始对话
-              </button>
+              <p className="text-center text-[12px] leading-[1.5] text-ink/40">
+                回答由 AI 生成，全部是模拟数据。请不要输入真实的卡号、密码或验证码。
+              </p>
             </div>
           </div>
         </section>
 
+        {/* 后台面板：宽屏是右侧一栏，窄一些的屏幕是盖在上面的抽屉 */}
+        {showTrace && (
+          <button
+            type="button"
+            aria-label="关闭后台面板"
+            onClick={() => setShowTrace(false)}
+            className="fixed inset-0 z-30 bg-ink/20 xl:hidden"
+          />
+        )}
         <aside
+          id="trace-panel"
           aria-label="程序在做什么"
-          className={`min-w-0 ${showTrace ? '' : 'lg:hidden'}`}
+          className={`${
+            showTrace === null ? 'hidden xl:flex' : showTrace ? 'flex' : 'hidden'
+          } fixed inset-y-0 right-0 z-40 w-[min(380px,90vw)] flex-col border-l border-ink/[0.08] bg-white xl:static xl:z-auto xl:w-[360px]`}
         >
-          <details open className="group lg:contents">
-            <summary className={`${LABEL} cursor-pointer list-none lg:hidden`}>程序在做什么（点开 / 收起）</summary>
-            <p className={`${LABEL} hidden lg:block`}>程序在做什么</p>
-            <p className="mt-1.5 text-[13px] leading-[1.6] text-ink/65">
-              用户只看到对话；这里是同一时间程序和 Claude 之间发生的事。红色是程序拦下的，蓝色是程序加上的。
-            </p>
-            <div ref={traceRef} className="mt-3 max-h-[540px] overflow-y-auto border-t border-ink/[0.06] pt-3 [scrollbar-width:thin]">
-              {trace.length === 0 && <p className="text-[13px] text-ink/45">还没有提问。</p>}
-              <ol className="space-y-2">
-                {trace.map((item, i) =>
-                  item.kind === 'stats' ? (
-                    <li key={i} className="pb-2 text-[12px] text-ink/50">
-                      {item.text}
-                    </li>
-                  ) : (
-                    <li
-                      key={i}
-                      className={`grid grid-cols-[48px_1fr] gap-2 text-[13px] leading-[1.6] ${
-                        item.question ? 'mt-3 border-t border-ink/[0.06] pt-3 first:mt-0 first:border-0 first:pt-0' : ''
-                      }`}
-                    >
-                      <span className="text-ink/55">{item.who}</span>
-                      <span
-                        className={`min-w-0 break-words ${
-                          item.tone === 'blocked'
-                            ? 'text-[#B03A2B]'
-                            : item.tone === 'guard'
-                              ? 'text-[#234880]'
-                              : 'text-ink/80'
-                        }`}
-                      >
-                        {item.tone === 'blocked' && <strong className="font-medium">拦下：</strong>}
-                        {item.tone === 'guard' && <strong className="font-medium">程序加上：</strong>}
-                        {item.text}
-                      </span>
-                    </li>
-                  ),
-                )}
-              </ol>
-            </div>
-          </details>
+          <div className="flex h-14 flex-none items-center justify-between pl-5 pr-3">
+            <h2 className="text-[15px] font-medium">程序在做什么</h2>
+            <button type="button" onClick={() => setShowTrace(false)} aria-label="收起后台面板" className={BTN_GHOST}>
+              <Icons.close />
+            </button>
+          </div>
+          <div className="flex-none border-b border-ink/[0.06] px-5 pb-3">
+            <TraceLegend />
+          </div>
+          <div ref={traceRef} className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">
+            <TraceTimeline groups={trace} />
+          </div>
         </aside>
-      </div>
     </div>
   );
 }
-

@@ -24,7 +24,9 @@ const MAX_HISTORY_BYTES = 80_000;
 
 // 打开页面时，告诉网页还能问几次
 export async function GET() {
-  return Response.json({ remaining: await remainingQuestions(await readSession()) });
+  // replay 让页面一打开就知道是不是本地回放，提示文字不会先写成「真实调用」
+  const replay = !process.env.ANTHROPIC_API_KEY && process.env.NODE_ENV !== 'production';
+  return Response.json({ remaining: await remainingQuestions(await readSession()), replay });
 }
 
 export async function POST(request: Request) {

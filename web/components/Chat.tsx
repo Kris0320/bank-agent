@@ -4,7 +4,7 @@
 
 export const LABEL = 'text-[12px] tracking-[0.12em] text-ink/65';
 export const BOT_TEXT =
-  'inline-block max-w-full rounded-2xl rounded-tl-md bg-white px-4 py-2 text-[13px] leading-[1.5] text-ink/80 shadow-[0px_2px_4px_0px_rgba(83,82,117,0.06)]';
+  'inline-block max-w-full rounded-2xl rounded-tl-md bg-white px-4 py-2 text-[13px] leading-[1.5] text-ink/80 shadow-[0_0_0_1px_rgba(29,29,31,0.08),0px_2px_4px_0px_rgba(83,82,117,0.06)]';
 
 // 动画样式：照搬 AI 小招的 ConversationAnimationStyles，在页面里放一次
 export function ConversationAnimationStyles() {
@@ -96,7 +96,9 @@ export function BotTurn({ avatar, children }: { avatar: boolean; children: React
   return (
     <div className="flex items-start gap-2">
       {avatar && <AiAvatar />}
-      <div className="min-w-0 flex-1 space-y-2">{children}</div>
+      {/* 有头像时右边留出和用户头像一样的 40px（32 头像 + 8 间距），AI 内容的右边才和用户气泡的右边对齐。
+          手机上不留，宽度优先给卡片 */}
+      <div className={`min-w-0 flex-1 space-y-2 ${avatar ? 'sm:pr-10' : ''}`}>{children}</div>
     </div>
   );
 }
