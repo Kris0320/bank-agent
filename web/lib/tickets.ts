@@ -53,8 +53,8 @@ const K = {
 
 const load = (id: string) => store.get<Ticket>(K.ticket(id));
 const save = (t: Ticket) => store.set(K.ticket(t.id), t, DAY);
-const log = (id: string, ...events: TraceEvent[]) =>
-  Promise.all(events.map((e) => store.push(K.events(id), e, DAY))).then(() => undefined);
+// 一次写入，顺序不乱（原来并行写多条，线上 Redis 里顺序会被打乱）
+const log = (id: string, ...events: TraceEvent[]) => store.push(K.events(id), events, DAY);
 
 async function view(t: Ticket): Promise<TicketView> {
   return {

@@ -11,7 +11,8 @@ export interface Store {
   claim(key: string, ttlSeconds: number): Promise<boolean>;
   incr(key: string, ttlSeconds: number): Promise<number>;
   incrFloat(key: string, by: number, ttlSeconds: number): Promise<number>;
-  push(key: string, value: unknown, ttlSeconds: number): Promise<void>;
+  // 一次追加多条，按给定的顺序（一条命令，保证线上 Redis 里的顺序）
+  push(key: string, values: unknown[], ttlSeconds: number): Promise<void>;
   list<T>(key: string): Promise<T[]>;
 }
 
@@ -60,8 +61,8 @@ const memoryStore: Store = {
     write(key, n, ttl);
     return n;
   },
-  async push(key, value, ttl) {
-    const items = ((read(key) as unknown[] | undefined) ?? []).concat([structuredClone(value)]);
+  async push(key, values, ttl) {
+    const items = ((read(key) as unknown[] | undefined) ?? []).concat(structuredClone(values));
     write(key, items, ttl);
   },
   async list<T>(key: string) {
@@ -93,8 +94,9 @@ function redisStore(redis: Redis): Store {
       const [n] = await redis.multi().incrbyfloat(key, by).expire(key, ttl).exec<[number, number]>();
       return Number(n);
     },
-    async push(key, value, ttl) {
-      await redis.multi().rpush(key, value).expire(key, ttl).exec();
+    async push(key, values, ttl) {
+      if (!values.length) return;
+      await redis.multi().rpush(key, ...values).expire(key, ttl).exec();
     },
     async list<T>(key: string) {
       return redis.lrange<T>(key, 0, -1);
