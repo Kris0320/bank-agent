@@ -33,8 +33,16 @@ export function Composer({
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    // 调试台不在当前页时是隐藏的，量出来的高度是 0；这时不写死高度，回到默认的两行
+    if (!el.offsetParent) {
+      el.style.height = '';
+      el.style.overflowY = 'hidden';
+      return;
+    }
     el.style.height = 'auto';
     el.style.height = `${Math.min(el.scrollHeight, 144)}px`;
+    // 没超过 6 行就不显示滚动条
+    el.style.overflowY = el.scrollHeight > 144 ? 'auto' : 'hidden';
   }, [value]);
 
   // 下拉菜单：点外面或按 Esc 关掉
