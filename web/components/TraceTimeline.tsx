@@ -324,6 +324,13 @@ export function TraceTimeline({ groups }: { groups: TraceGroup[] }) {
   if (!groups.length)
     return (
       <div className="flex h-full flex-col items-center justify-center px-5 text-center">
+        {/* 照 Claude Console 的空状态：线条图标 + 一句标题 + 一句说明 */}
+        <svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden className="mb-3 text-ink/35">
+          <circle cx="10" cy="9" r="3" />
+          <circle cx="10" cy="20" r="3" />
+          <circle cx="10" cy="31" r="3" />
+          <path d="M10 12v5M10 23v5M17 9h15M17 20h11M17 31h13" />
+        </svg>
         <p className="text-[14px] font-medium text-ink/80">还没有提问</p>
         <p className="mt-1 max-w-[30ch] text-[13px] leading-[1.6] text-ink/50">
           问一句以后，这里会按步骤列出 Claude 调用了什么工具、程序返回了什么、拦下或加上了什么。

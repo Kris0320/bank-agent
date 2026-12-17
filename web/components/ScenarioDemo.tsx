@@ -207,11 +207,14 @@ export function ScenarioDemo() {
   return (
     <div className="flex h-full">
       <section aria-label="场景演示" className="flex min-w-0 flex-1 flex-col">
-        <div className="flex-none space-y-2 px-4 pb-3 md:px-6">
+        <div className="flex-none space-y-4 px-4 pb-3 pt-4 md:px-6">
+          {/* 照 Claude Console / Cloudflare：标题下一行灰字说明，再下面一行控制 */}
           <PageHeader
-            className="h-14 flex-nowrap"
+            className="flex-nowrap"
             title="银行系统出故障时"
             badge="写好的对话 · 没有调用模型"
+            desc="工单发出去以后，银行可能拒绝、没有回应，或者回应丢了。选一种银行的回应，再用底部的操作推进对话。"
+            hideDescOnMobile
             actions={
               <>
                 <div role="group" aria-label="预览设备" className="hidden h-8 items-center rounded-lg bg-ink/[0.05] p-0.5 sm:flex">
