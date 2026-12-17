@@ -1,5 +1,9 @@
 import type { Action, Status, TicketView } from '@/lib/tickets';
 
+// 对话里卡片的宽度档位，所有卡片和气泡都从这里取，不另写数字：
+// 默认 420（交易卡、工单卡、指引卡、纯文字气泡的最大宽度）；宽 736（冲突卡，要并排两个系统）；手机 344
+export const CARD_W = { default: 420, wide: 736, mobile: 344 } as const;
+
 const BLUE = '#3a6fb8';
 const BLUE_INK = '#234880';
 
@@ -196,7 +200,7 @@ export function TicketCard({
   return (
     <section
       aria-label={copy.title}
-      style={{ width: mobile ? 344 : 420, maxWidth: '100%' }}
+      style={{ width: mobile ? CARD_W.mobile : CARD_W.default, maxWidth: '100%' }}
       className="rounded-2xl rounded-tl-md bg-white p-4 shadow-[0_0_0_1px_rgba(29,29,31,0.08),0px_2px_4px_0px_rgba(83,82,117,0.06)]"
     >
       <div className="flex gap-3">

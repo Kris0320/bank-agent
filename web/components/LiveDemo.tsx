@@ -11,7 +11,7 @@ import {
   ThinkingDots,
   UserTurn,
 } from '@/components/Chat';
-import { ActionButtons, TICKET_COPY } from '@/components/TicketCard';
+import { ActionButtons, CARD_W, TICKET_COPY } from '@/components/TicketCard';
 import { BTN_GHOST, Icons, PageHeader } from '@/components/Console';
 import { Composer } from '@/components/Composer';
 import {
@@ -358,11 +358,11 @@ export function LiveDemo() {
                       </div>
                     ) : t.answer !== undefined ? (
                       // 没有卡片：纯文字气泡，宽度不超过默认卡片的 420
-                      <div className="conv-bot-reply" style={{ maxWidth: 420 }}>
+                      <div className="conv-bot-reply" style={{ maxWidth: CARD_W.default }}>
                         <p className={BOT_TEXT}>{t.answer.trim().replace(/\*\*/g, '')}</p>
                       </div>
                     ) : t.error ? (
-                      <div className="conv-bot-reply" style={{ maxWidth: 420 }}>
+                      <div className="conv-bot-reply" style={{ maxWidth: CARD_W.default }}>
                         <p className={`${BOT_TEXT} text-[#B03A2B]`}>{t.error}</p>
                       </div>
                     ) : (

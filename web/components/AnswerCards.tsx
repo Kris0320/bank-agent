@@ -10,7 +10,7 @@
 //   底部按钮：只有冲突卡有（不提交 / 确认提交）
 // 宽度按卡片类型：状态卡 420；冲突对照表算表格，用 736。
 import type { Card, Lang } from '@/lib/agent-core';
-import { Disc, type Icon } from '@/components/TicketCard';
+import { CARD_W, Disc, type Icon } from '@/components/TicketCard';
 
 const BLUE = '#3a6fb8';
 
@@ -253,7 +253,7 @@ export function ResponseCard({
     <section
       aria-label={label}
       // 宽度按卡片类型：冲突对照表 736，其余状态卡 420
-      style={{ width: conflict ? 736 : 420, maxWidth: '100%' }}
+      style={{ width: conflict ? CARD_W.wide : CARD_W.default, maxWidth: '100%' }}
       className="rounded-2xl rounded-tl-md bg-white p-4 shadow-[0_0_0_1px_rgba(29,29,31,0.08),0px_2px_4px_0px_rgba(83,82,117,0.06)]"
     >
       {/* 有灰底内容块的卡：图标只跟标题放在一行，描述和下面所有内容共用卡片左边缘。

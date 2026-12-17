@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { CARD_W } from '@/components/TicketCard';
 import { TicketThread, useTicketSteps } from '@/components/TicketThread';
 import { TraceTimeline, applyTicketEvents } from '@/components/TraceTimeline';
 import { BOT_TEXT, BotTurn, UserTurn } from '@/components/Chat';
@@ -284,9 +285,10 @@ export function ScenarioDemo() {
           <p className="text-[14px] leading-[1.7] text-ink/70">{active.watch}</p>
         </div>
 
-        {/* 对话：和控制区左对齐。真用手机打开时不画样机，直接铺满 */}
+        {/* 对话：居中。真用手机打开时不画样机，直接铺满 */}
         <div className={`min-h-0 flex-1 ${mobile ? 'sm:px-4 sm:pb-5 md:px-6' : ''}`}>
-          <div className="flex h-full">
+          {/* 对话区域居中（和调试台一样）；标题、页签、说明仍然贴左，右上角按钮贴右 */}
+          <div className="flex h-full justify-center">
             <div
               className={`flex h-full w-full min-w-0 flex-col overflow-hidden bg-white ${
                 mobile
@@ -310,11 +312,12 @@ export function ScenarioDemo() {
                       <div className="conv-turn-enter">
                         <UserTurn avatar={!mobile}>我确认过了，直接提交吧</UserTurn>
                       </div>
-                      <div className="conv-bot-reply" style={{ maxWidth: 420 }}>
-                        <BotTurn avatar={!mobile}>
+                      {/* 宽度限制放在头像右边的内容上，和调试台一样；包住头像的话气泡只剩 370 左右 */}
+                      <BotTurn avatar={!mobile}>
+                        <div className="conv-bot-reply" style={{ maxWidth: CARD_W.default }}>
                           <p className={BOT_TEXT}>打字不能代替确认。请核对卡片里的内容，再点「确认提交」。</p>
-                        </BotTurn>
-                      </div>
+                        </div>
+                      </BotTurn>
                     </>
                   )}
                   {/* 之后每次状态变化，往下追加一张新卡 */}
@@ -339,7 +342,7 @@ export function ScenarioDemo() {
 
         {/* 操作栏：放在调试台输入框的位置。对话是写好的，用户的动作由这里的按钮代替 */}
         <div className="flex-none px-4 pb-4 pt-2 md:px-6">
-          <div className="max-w-[840px] rounded-2xl bg-white px-4 pb-3 pt-3 shadow-[0_0_0_1px_rgba(29,29,31,0.1),0_2px_6px_rgba(29,29,31,0.04)]">
+          <div className="mx-auto max-w-[840px] rounded-2xl bg-white px-4 pb-3 pt-3 shadow-[0_0_0_1px_rgba(29,29,31,0.1),0_2px_6px_rgba(29,29,31,0.04)]">
             <p role="status" className={`text-[13px] leading-[1.6] ${note ? 'text-[#234880]' : 'text-ink/45'}`}>
               {note || '对话是写好的，不能打字。用下面的操作代替用户，看程序怎么处理。'}
             </p>

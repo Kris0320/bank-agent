@@ -159,9 +159,11 @@ export default function Page() {
             <ScenarioDemo />
           </div>
 
-          {/* 和另外两页同一套边距：左边 24px、标题行在同一高度，内容不居中 */}
-          <div hidden={view !== 'eval'} className="px-4 pb-12 pt-4 md:px-6">
-            <div className="max-w-[1180px]">
+          {/* 页面分两类：
+              工作台（调试台、场景演示）占满工作区，标题贴左；
+              报表和设置类（测试评估）用居中的版心，最宽 1200，标题在版心左边（照 Claude Console 的 Capabilities） */}
+          <div hidden={view !== 'eval'} className="px-4 pb-12 pt-4 md:px-6 lg:pt-8">
+            <div className="mx-auto max-w-[1200px]">
               <PageHeader
                 title={active.title}
                 badge={'badge' in active ? active.badge : undefined}
