@@ -250,29 +250,35 @@ export function ScenarioDemo() {
             }
           />
 
-          {/* 场景：分段选择，按内容宽度排，不拉满 */}
-          <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:px-0 [&::-webkit-scrollbar]:hidden">
-            <div role="group" aria-label="银行系统怎么回应" className="inline-flex gap-0.5 rounded-xl bg-ink/[0.05] p-1">
-              {SCENARIOS.map((s) => {
-                const on = s.value === scenario;
-                return (
-                  <button
-                    key={s.value}
-                    type="button"
-                    aria-pressed={on}
-                    disabled={submitting}
-                    onClick={() => start(s.value)}
-                    className={`h-8 whitespace-nowrap rounded-lg px-3.5 text-[13px] transition-colors duration-200 ease-apple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20 disabled:cursor-not-allowed ${
-                      on ? 'bg-white font-medium text-ink shadow-[0_0_0_1px_rgba(29,29,31,0.08),0_1px_2px_rgba(29,29,31,0.06)]' : 'text-ink/60 hover:text-ink'
-                    }`}
-                  >
-                    {s.tab}
-                  </button>
-                );
-              })}
-            </div>
+          {/* 场景：下划线页签（照 Claude Console 的 Capabilities）。它是这一页的主要切换，
+              和右上角「网页 / 手机」这种显示选项分开，所以不用同一种控件；下面一条线分开控制和内容 */}
+          <div
+            role="tablist"
+            aria-label="银行系统怎么回应"
+            className="-mx-4 flex gap-6 overflow-x-auto border-b border-ink/[0.08] px-4 [scrollbar-width:none] md:-mx-6 md:px-6 [&::-webkit-scrollbar]:hidden"
+          >
+            {SCENARIOS.map((s) => {
+              const on = s.value === scenario;
+              return (
+                <button
+                  key={s.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={on}
+                  disabled={submitting}
+                  onClick={() => start(s.value)}
+                  className={`relative h-10 flex-none whitespace-nowrap text-[14px] transition-colors duration-200 ease-apple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink/20 disabled:cursor-not-allowed ${
+                    on ? 'font-medium text-ink' : 'text-ink/55 hover:text-ink'
+                  }`}
+                >
+                  {s.tab}
+                  {on && <span aria-hidden className="absolute inset-x-0 -bottom-px h-[2px] rounded-full bg-ink" />}
+                </button>
+              );
+            })}
           </div>
-
+          {/* 这个页签的说明：紧贴在页签下面，和标题同一条左边线 */}
+          <p className="text-[14px] leading-[1.7] text-ink/70">{active.watch}</p>
         </div>
 
         {/* 对话：和控制区左对齐。真用手机打开时不画样机，直接铺满 */}
@@ -293,12 +299,6 @@ export function ScenarioDemo() {
               )}
               <div ref={chatRef} className={`min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin] ${mobile ? 'px-3 py-3' : 'px-4 pb-5 pt-2 md:px-6'}`}>
                 <div className="space-y-5">
-                  {/* 这个场景看什么：放在对话开头，像聊天里的系统提示 */}
-                  <p className="mx-auto max-w-[640px] text-balance text-center text-[13px] leading-[1.7] text-ink/50">
-                    <span className="font-medium text-ink/70">{active.tab}</span>
-                    <span className="mx-1.5 text-ink/25">·</span>
-                    {active.watch}
-                  </p>
                   <UserTurn avatar={!mobile}>T4000 是什么情况？</UserTurn>
                   {/* 一轮回复 = 一张卡片：等确认的工单卡本身就写明了两个系统不一致，不再在上面另加文字气泡 */}
                   {thread && <TicketThread {...thread} to={1} />}
