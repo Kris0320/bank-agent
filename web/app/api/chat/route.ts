@@ -44,7 +44,7 @@ export async function POST(request: Request) {
     return Response.json({ error: '对话太长了，请点「重新开始」' }, { status: 400 });
 
   const session = await ensureSession();
-  // 本地没有密钥时，用第四版测试里录到的真实回答回放，不调用模型，也不占次数
+  // 本地没有密钥时，用第五版测试里录到的真实回答回放，不调用模型，也不占次数
   const replay = !process.env.ANTHROPIC_API_KEY && process.env.NODE_ENV !== 'production';
   let remaining = await remainingQuestions(session);
   if (!replay) {
@@ -54,8 +54,8 @@ export async function POST(request: Request) {
         {
           error:
             limit.reason === 'visitor'
-              ? '这个演示每位访客最多问 10 句，已经用完了。可以看 GitHub 上的测试记录和录像。'
-              : '今天的演示额度已经用完，明天再来试试。可以先看 GitHub 上的测试记录和录像。',
+              ? '这个演示每位访客最多问 10 句，已经用完了。可以看 GitHub 上的测试记录。'
+              : '今天的演示额度已经用完，明天再来试试。可以先看 GitHub 上的测试记录。',
         },
         { status: 429 },
       );
@@ -67,13 +67,15 @@ export async function POST(request: Request) {
     async start(controller) {
       const send = (line: ChatLine) => controller.enqueue(encoder.encode(`${JSON.stringify(line)}\n`));
       const prepareTicket = async () => {
-        const ticket = prepareSupportTicket(session, 'success', { live: true });
+        const ticket = await prepareSupportTicket(session, 'success', { live: true });
         send({ type: 'ticket_view', ticket });
         return { ticketId: ticket.id };
       };
+      // 线上的函数回应结束后可能马上被停掉，所以费用记下来，回答完再一起写进存储（await）
+      let cost = 0;
       const onEvent = (event: AgentEvent) => {
         send(event);
-        if (event.type === 'stats') void recordSpend(event.cost);
+        if (event.type === 'stats') cost += event.cost;
       };
       try {
         const result = replay
@@ -84,6 +86,7 @@ export async function POST(request: Request) {
         console.error(error);
         send({ type: 'error', message: '这次没有完成，可能是网络或模型服务暂时有问题，请稍后再试。' });
       } finally {
+        if (!replay && cost > 0) await recordSpend(cost).catch(console.error); // 回放不花钱，不计
         controller.close();
       }
     },

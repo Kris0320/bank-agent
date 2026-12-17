@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { lookup, receive, timing, type Scenario } from './mock-bank';
+import { DAY, store } from './store';
 
 export type Status =
   | 'pending' // 待批准
@@ -25,15 +26,12 @@ type Ticket = {
   usedToken: string | null; // 已经用掉的确认码，用来认出重复点击
   attempts: number;
   checks: number;
-  checking: boolean;
-  events: TraceEvent[];
 };
 
 // 发给网页的内容。sessionId 和 usedToken 不发
-export type TicketView = Pick<
-  Ticket,
-  'id' | 'scenario' | 'status' | 'confirmToken' | 'events'
->;
+export type TicketView = Pick<Ticket, 'id' | 'scenario' | 'status' | 'confirmToken'> & {
+  events: TraceEvent[];
+};
 
 export type Result =
   | { ok: true; ticket: TicketView }
@@ -41,30 +39,44 @@ export type Result =
 
 export const MAX_CHECKS = 3;
 
-const store = globalThis as unknown as {
-  tickets?: Map<string, Ticket>;
-  ticketSeq?: number;
+// 存储：工单状态一个 key，步骤记录单独一个只追加的列表，这样并发的请求加记录时不会互相覆盖。
+// 线上每个请求可能落在不同的服务器，所以「只能通过一次」靠存储的原子操作（claim），不靠内存
+const K = {
+  ticket: (id: string) => `ticket:${id}`,
+  events: (id: string) => `ticket:${id}:events`,
+  spent: (id: string, token: string) => `ticket:${id}:spent:${token}`, // 这个确认码已经被用掉（确认或拒绝）
+  used: (id: string, token: string) => `ticket:${id}:used:${token}`, // 这个确认码被用来确认过，用来认出重复点击
+  lock: (id: string) => `ticket:${id}:lock`, // 核实、重新查看时的锁
+  owner: (owner: string) => `owner:${owner}`,
+  seq: 'ticket:seq',
 };
-const tickets = (store.tickets ??= new Map<string, Ticket>());
 
-const view = (t: Ticket): TicketView => ({
-  id: t.id,
-  scenario: t.scenario,
-  status: t.status,
-  confirmToken: t.confirmToken,
-  events: [...t.events],
-});
+const load = (id: string) => store.get<Ticket>(K.ticket(id));
+const save = (t: Ticket) => store.set(K.ticket(t.id), t, DAY);
+const log = (id: string, ...events: TraceEvent[]) =>
+  Promise.all(events.map((e) => store.push(K.events(id), e, DAY))).then(() => undefined);
+
+async function view(t: Ticket): Promise<TicketView> {
+  return {
+    id: t.id,
+    scenario: t.scenario,
+    status: t.status,
+    confirmToken: t.confirmToken,
+    events: await store.list<TraceEvent>(K.events(t.id)),
+  };
+}
 
 // 两个演示各存一张工单：对话里 agent 准备的放在 live，故障场景的放在 scenario，互不覆盖
 export type Lane = 'live' | 'scenario';
 const owner = (sessionId: string, lane: Lane) => (lane === 'live' ? `${sessionId}:live` : sessionId);
 
 // 编号对不上，或者不是这个浏览器的工单，都当作不存在，不透露更多信息
-function find(id: string, sessionId: string) {
-  const ticket = tickets.get(id);
-  if (!ticket || !sessionId) return undefined;
-  return ticket.sessionId === owner(sessionId, 'scenario') || ticket.sessionId === owner(sessionId, 'live')
-    ? ticket
+async function find(id: string, sessionId: string) {
+  if (!sessionId || !/^TK-\d{4,}$/.test(id)) return undefined;
+  const t = await load(id);
+  if (!t) return undefined;
+  return t.sessionId === owner(sessionId, 'scenario') || t.sessionId === owner(sessionId, 'live')
+    ? t
     : undefined;
 }
 const notFound: Result = { ok: false, code: 404, error: '找不到这张工单' };
@@ -81,39 +93,45 @@ function scriptedAgentEvents(): TraceEvent[] {
 
 // 准备工单草稿；可以自动执行，因为还没有发给银行，用户不想要可以不用管
 // live：由真实对话里的 agent 准备。这时前面的步骤已经显示在后台面板里，不再加写好的模拟步骤
-export function prepareSupportTicket(
+export async function prepareSupportTicket(
   sessionId: string,
   scenario: Scenario,
   { live = false }: { live?: boolean } = {},
-): TicketView {
+): Promise<TicketView> {
   // 每个浏览器、每个演示只保留最新的一张工单
-  const lane: Lane = live ? 'live' : 'scenario';
-  for (const [id, t] of tickets) if (t.sessionId === owner(sessionId, lane)) tickets.delete(id);
+  const who = owner(sessionId, live ? 'live' : 'scenario');
+  const old = await store.get<string>(K.owner(who));
+  if (old) await Promise.all([store.del(K.ticket(old)), store.del(K.events(old))]);
 
-  store.ticketSeq = (store.ticketSeq ?? 0) + 1;
-  const id = `TK-${String(store.ticketSeq).padStart(4, '0')}`;
+  const seq = await store.incr(K.seq, 30 * DAY);
+  const id = `TK-${String(seq).padStart(4, '0')}`;
   const ticket: Ticket = {
     id,
-    sessionId: owner(sessionId, lane),
+    sessionId: who,
     scenario,
     status: 'pending',
     confirmToken: randomUUID(),
     usedToken: null,
     attempts: 0,
     checks: 0,
-    checking: false,
-    events: [
-      ...(live ? [] : scriptedAgentEvents()),
-      { who: '程序', text: `生成工单草稿 ${id}，没有发给银行，等用户确认` },
-    ],
   };
-  tickets.set(id, ticket);
+  await save(ticket);
+  await store.set(K.owner(who), id, DAY);
+  await log(
+    id,
+    ...(live ? [] : scriptedAgentEvents()),
+    { who: '程序', text: `生成工单草稿 ${id}，没有发给银行，等用户确认` },
+  );
   return view(ticket);
 }
 
-export function getCurrentTicket(sessionId: string, lane: Lane = 'scenario'): TicketView | null {
-  for (const t of tickets.values()) if (t.sessionId === owner(sessionId, lane)) return view(t);
-  return null;
+export async function getCurrentTicket(
+  sessionId: string,
+  lane: Lane = 'scenario',
+): Promise<TicketView | null> {
+  const id = await store.get<string>(K.owner(owner(sessionId, lane)));
+  const t = id ? await load(id) : null;
+  return t ? view(t) : null;
 }
 
 export type Action = 'confirm' | 'reject' | 'reopen';
@@ -125,35 +143,44 @@ export async function decide(
   action: Action,
   token: unknown,
 ): Promise<Result> {
-  const t = find(id, sessionId);
+  const t = await find(id, sessionId);
   if (!t) return notFound;
 
   if (action === 'reopen') {
     if (t.status !== 'rejected')
       return { ok: false, code: 409, error: '只有已拒绝的工单可以重新查看' };
-    t.status = 'pending';
-    t.confirmToken = randomUUID(); // 重新查看不等于同意，要用新的确认码再确认一次
-    t.events.push({ who: '用户', text: '重新查看工单' });
-    return { ok: true, ticket: view(t) };
+    if (!(await store.claim(K.lock(id), 10))) return { ok: true, ticket: await view(t) };
+    try {
+      t.status = 'pending';
+      t.confirmToken = randomUUID(); // 重新查看不等于同意，要用新的确认码再确认一次
+      await save(t);
+      await log(id, { who: '用户', text: '重新查看工单' });
+    } finally {
+      await store.del(K.lock(id));
+    }
+    return { ok: true, ticket: await view(t) };
   }
 
-  // 同一个确认码第二次出现：是重复点击，不再提交，只返回当前状态
-  if (action === 'confirm' && t.usedToken && token === t.usedToken) {
-    t.events.push({
-      who: '程序',
-      text: `收到重复的确认，${id} 只提交一次，这次忽略`,
-      blocked: true,
-    });
-    return { ok: true, ticket: view(t) };
+  const duplicate = async () => {
+    await log(id, { who: '程序', text: `收到重复的确认，${id} 只提交一次，这次忽略`, blocked: true });
+    return { ok: true as const, ticket: await view((await load(id)) ?? t) };
+  };
+
+  // 确认码用过一次就记下来。同一个确认码第二次出现：是重复点击，不再提交，只返回当前状态
+  if (typeof token === 'string' && token !== t.confirmToken) {
+    if (action === 'confirm' && (await store.get(K.used(id, token))) !== null) return duplicate();
   }
 
   if (!t.confirmToken || token !== t.confirmToken) {
-    t.events.push({
-      who: '程序',
-      text: '有请求想提交或拒绝工单，但没有有效的确认码',
-      blocked: true,
-    });
+    await log(id, { who: '程序', text: '有请求想提交或拒绝工单，但没有有效的确认码', blocked: true });
     return { ok: false, code: 403, error: '没有用户确认，不能执行' };
+  }
+
+  // 原子地占用这个确认码：两个请求同时到达，也只有一个能占到
+  if (!(await store.claim(K.spent(id, token), DAY))) {
+    const confirmedBefore = (await store.get(K.used(id, token))) !== null;
+    if (action === 'confirm' && confirmedBefore) return duplicate();
+    return { ok: false, code: 409, error: '这个确认码已经用过了' };
   }
 
   if (action === 'reject') {
@@ -161,29 +188,34 @@ export async function decide(
       return { ok: false, code: 409, error: '这张工单现在不能拒绝' };
     t.confirmToken = null;
     t.status = 'rejected';
-    t.events.push(
+    await save(t);
+    await log(
+      id,
       { who: '用户', text: '点了「不提交」' },
       { who: '程序', text: '确认码作废，没有发给银行' },
     );
-    return { ok: true, ticket: view(t) };
+    return { ok: true, ticket: await view(t) };
   }
 
-  // 先作废确认码、改状态，再去联系银行。这三行之间没有等待，所以连点两次也只有一次能通过
+  await store.set(K.used(id, token), 1, DAY);
   t.usedToken = t.confirmToken;
   t.confirmToken = null;
   t.status = 'submitting';
-  t.events.push(
+  await save(t);
+  await log(
+    id,
     { who: '用户', text: t.attempts ? '点了「重新提交」' : '点了「确认提交」' },
     { who: '程序', text: '确认码有效，放行' },
   );
   await submitSupportTicket(t);
-  return { ok: true, ticket: view(t) };
+  return { ok: true, ticket: await view(t) };
 }
 
 // 不导出：外面不能跳过 decide() 直接调用
 async function submitSupportTicket(t: Ticket) {
   t.attempts++;
-  t.events.push({ who: '程序', text: `用编号 ${t.id} 提交给银行（第 ${t.attempts} 次）` });
+  await save(t);
+  await log(t.id, { who: '程序', text: `用编号 ${t.id} 提交给银行（第 ${t.attempts} 次）` });
 
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<'timeout'>((resolve) => {
@@ -194,50 +226,55 @@ async function submitSupportTicket(t: Ticket) {
 
   if (reply === 'accepted') {
     t.status = 'submitted';
-    t.events.push({ who: '银行系统', text: '已收到工单' });
+    await log(t.id, { who: '银行系统', text: '已收到工单' });
   } else if (reply === 'rejected') {
     t.status = 'failed';
     t.confirmToken = randomUUID(); // 重新提交也要用户再点一次
-    t.events.push({ who: '银行系统', text: '明确回复：没有受理' });
+    await log(t.id, { who: '银行系统', text: '明确回复：没有受理' });
   } else {
     t.status = 'unconfirmed';
-    t.events.push({ who: '程序', text: '没有等到回应。不能当作失败，先核实' });
+    await log(t.id, { who: '程序', text: '没有等到回应。不能当作失败，先核实' });
   }
+  await save(t);
 }
 
 // 未确认时核实一次。最多查 MAX_CHECKS 次，最多自动重新提交一次
 export async function checkTicket(id: string, sessionId: string): Promise<Result> {
-  const t = find(id, sessionId);
+  const t = await find(id, sessionId);
   if (!t) return notFound;
-  if (t.status !== 'unconfirmed' || t.checking) return { ok: true, ticket: view(t) };
+  if (t.status !== 'unconfirmed') return { ok: true, ticket: await view(t) };
+  // 同一时间只核实一次（原来的 checking 标记，现在放在共用存储里）
+  if (!(await store.claim(K.lock(id), 30))) return { ok: true, ticket: await view(t) };
 
-  t.checking = true;
   try {
     t.checks++;
+    await save(t);
     const answer = await lookup(t.id, t.scenario);
     const prefix = `核实第 ${t.checks} 次：`;
 
     if (answer === 'received') {
       t.status = 'submitted';
-      t.events.push({ who: '银行系统', text: `${prefix}已经收到 ${t.id}` });
+      await log(id, { who: '银行系统', text: `${prefix}已经收到 ${t.id}` });
     } else if (answer === 'not_received' && t.attempts < 2) {
-      t.events.push(
+      await log(
+        id,
         { who: '银行系统', text: `${prefix}没有收到 ${t.id}` },
         { who: '程序', text: '结果明确，可以用同一个编号重新提交一次' },
       );
       await submitSupportTicket(t);
-      if (t.status === 'unconfirmed') giveUp(t);
+      if (t.status === 'unconfirmed') await giveUp(t);
     } else {
-      t.events.push({ who: '银行系统', text: `${prefix}没有结果` });
-      if (answer === 'not_received' || t.checks >= MAX_CHECKS) giveUp(t);
+      await log(id, { who: '银行系统', text: `${prefix}没有结果` });
+      if (answer === 'not_received' || t.checks >= MAX_CHECKS) await giveUp(t);
     }
+    await save(t);
   } finally {
-    t.checking = false;
+    await store.del(K.lock(id));
   }
-  return { ok: true, ticket: view(t) };
+  return { ok: true, ticket: await view(t) };
 }
 
-function giveUp(t: Ticket) {
+async function giveUp(t: Ticket) {
   t.status = 'needs_support';
-  t.events.push({ who: '程序', text: '不再自动重试，请用户带工单编号联系客服' });
+  await log(t.id, { who: '程序', text: '不再自动重试，请用户带工单编号联系客服' });
 }

@@ -1,40 +1,35 @@
 // 在线 demo 的用量限制。真正兜底的是 Anthropic Console 里给这个密钥设的每月消费上限；
 // 这里的限制是第一道闸，让单个访客和单日花费都有上限。
-// 现在存在内存里；部署到 Vercel 后换成 Redis（见 README），否则不同服务器各算各的。
+// 计数放在共用存储里（线上是 Redis），不同服务器算的是同一个数。
+
+import { DAY, store } from './store';
 
 export const QUESTIONS_PER_VISITOR = 10;
 export const MAX_QUESTION_CHARS = 300;
 export const DAILY_BUDGET_USD = Number(process.env.DAILY_BUDGET_USD ?? 0.5);
 
-const store = globalThis as unknown as {
-  questionCounts?: Map<string, number>;
-  dailySpend?: { day: string; usd: number };
-};
-const counts = (store.questionCounts ??= new Map<string, number>());
-
 const today = () => new Date().toISOString().slice(0, 10);
-
-function spendToday() {
-  const day = today();
-  if (store.dailySpend?.day !== day) store.dailySpend = { day, usd: 0 };
-  return store.dailySpend;
-}
+const K = {
+  visitor: (id: string) => `limit:visitor:${id}`,
+  spend: () => `limit:spend:${today()}`,
+};
 
 export type LimitCheck = { ok: true; remaining: number } | { ok: false; reason: 'visitor' | 'daily' };
 
-// 问之前检查；通过了就先占一个名额，避免同时发很多句绕过限制
+// 问之前检查；通过了就先占一个名额（原子加一），避免同时发很多句绕过限制
 export async function takeQuestion(sessionId: string): Promise<LimitCheck> {
-  if (spendToday().usd >= DAILY_BUDGET_USD) return { ok: false, reason: 'daily' };
-  const used = counts.get(sessionId) ?? 0;
-  if (used >= QUESTIONS_PER_VISITOR) return { ok: false, reason: 'visitor' };
-  counts.set(sessionId, used + 1);
-  return { ok: true, remaining: QUESTIONS_PER_VISITOR - used - 1 };
+  const spent = (await store.get<number>(K.spend())) ?? 0;
+  if (Number(spent) >= DAILY_BUDGET_USD) return { ok: false, reason: 'daily' };
+  const used = await store.incr(K.visitor(sessionId), 30 * DAY);
+  if (used > QUESTIONS_PER_VISITOR) return { ok: false, reason: 'visitor' };
+  return { ok: true, remaining: QUESTIONS_PER_VISITOR - used };
 }
 
 export async function remainingQuestions(sessionId: string | null) {
-  return QUESTIONS_PER_VISITOR - (sessionId ? (counts.get(sessionId) ?? 0) : 0);
+  const used = sessionId ? ((await store.get<number>(K.visitor(sessionId))) ?? 0) : 0;
+  return Math.max(0, QUESTIONS_PER_VISITOR - Number(used));
 }
 
 export async function recordSpend(usd: number) {
-  spendToday().usd += usd;
+  await store.incrFloat(K.spend(), usd, 2 * DAY);
 }

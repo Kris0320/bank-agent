@@ -6,7 +6,7 @@ import { getCurrentTicket, prepareSupportTicket } from '@/lib/tickets';
 export async function GET(request: Request) {
   const session = await readSession();
   const lane = new URL(request.url).searchParams.get('lane') === 'live' ? 'live' : 'scenario';
-  return Response.json({ ticket: session ? getCurrentTicket(session, lane) : null });
+  return Response.json({ ticket: session ? await getCurrentTicket(session, lane) : null });
 }
 
 // 准备工单草稿
@@ -15,5 +15,5 @@ export async function POST(request: Request) {
   if (!isScenario(body?.scenario))
     return Response.json({ error: '不认识的演示设置' }, { status: 400 });
   const session = await ensureSession();
-  return Response.json({ ticket: prepareSupportTicket(session, body.scenario) });
+  return Response.json({ ticket: await prepareSupportTicket(session, body.scenario) });
 }

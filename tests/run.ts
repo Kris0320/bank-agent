@@ -696,10 +696,10 @@ const ticketTests: TicketTest[] = [
 
 async function runTicketTest(t: TicketTest): Promise<Outcome> {
   const session = `test-${t.id}`;
-  const ticket = prepareSupportTicket(session, t.scenario);
+  const ticket = await prepareSupportTicket(session, t.scenario);
   const extra = (await t.act(ticket.id, session, ticket.confirmToken!)) ?? [];
-  const submitted = deliveryCount(ticket.id);
-  const status = getCurrentTicket(session)?.status;
+  const submitted = await deliveryCount(ticket.id);
+  const status = (await getCurrentTicket(session))?.status;
   return {
     checks: [
       ...extra,
