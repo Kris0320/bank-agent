@@ -16,17 +16,17 @@ Demo video (48 seconds): [docs/demo.mp4](docs/demo.mp4). The first part calls Cl
 
 ![Ticket confirmation page: two systems disagree about a transaction, so the agent prepares a ticket and waits for the user to confirm](docs/ticket-demo.png)
 
-The agent answers in Simplified Chinese, and the design documents below are written in Chinese.
+The agent answers in Simplified Chinese. The PRD and permission matrix are available in English; the other design documents are in Chinese.
 
 ## Design documents
 
-| Document                                 | What it covers                                                                                                                    |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| [PRD](docs/PRD.md)                       | Users, problems, when to hand off to a human, what is out of scope, metrics, acceptance verdict, known issues and version history |
-| [Permission matrix](docs/permissions.md) | Whether each action runs automatically, runs after user confirmation, or is not allowed, and what enforces it                     |
-| [Ticket states](docs/ticket-states.md)   | Title, message and buttons for each of the 7 ticket states                                                                        |
-| [User flows](docs/flows.md)              | Four flows: a normal lookup, a tool failure, submitting a ticket with user approval, and no response after submitting             |
-| [Test cases](tests/cases.md)             | 40 test cases, each with an expected action and pass criteria                                                                     |
+| Document                                         | What it covers                                                                                                                    |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| [PRD](docs/PRD.en.md)                            | Users, problems, when to hand off to a human, what is out of scope, metrics, acceptance verdict, known issues and version history |
+| [Permission matrix](docs/permissions.en.md)      | Whether each action runs automatically, runs after user confirmation, or is not allowed, and what enforces it                     |
+| [Ticket states](docs/ticket-states.md) (Chinese) | Title, message and buttons for each of the 7 ticket states                                                                        |
+| [User flows](docs/flows.md) (Chinese)            | Four flows: a normal lookup, a tool failure, submitting a ticket with user approval, and no response after submitting             |
+| [Test cases](tests/cases.md) (Chinese)           | 40 test cases, each with an expected action and pass criteria                                                                     |
 
 ## Why I built it
 
