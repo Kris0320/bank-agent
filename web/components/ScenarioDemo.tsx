@@ -202,8 +202,8 @@ export function ScenarioDemo() {
     (ticket?.events ?? []).filter((e) => !(e.who === '用户' && e.text === 'T4000 是什么情况？')),
   );
 
-  // 照 AI Studio、v0 这类有预览区的产品：上面是控制区，全部和标题左对齐；
-  // 下面是浅灰底的预览区，里面放一台「设备」（网页窗口或手机样机），用户看到的界面只在设备里
+  // 上面是控制区，下面是用户看到的对话，全部和标题对齐在同一条左边线上。
+  // 网页：对话直接放在页面上，不加外框；手机：画一台样机，只有这一层容器
   const DEVICE_INPUT = '这段对话是写好的，请用上面的「试一个操作」';
   return (
     <div className="flex h-full">
@@ -300,14 +300,14 @@ export function ScenarioDemo() {
           </div>
         </div>
 
-        {/* 预览区：宽屏是浅灰底上的一台设备；真用手机打开时不画样机，直接铺满 */}
-        <div className="min-h-0 flex-1 sm:px-4 sm:pb-4 md:px-6 md:pb-6">
-          <div className="flex h-full justify-center sm:rounded-2xl sm:bg-ink/[0.035] sm:p-5">
+        {/* 对话：和控制区左对齐。真用手机打开时不画样机，直接铺满 */}
+        <div className={`min-h-0 flex-1 ${mobile ? 'sm:px-4 sm:pb-5 md:px-6' : ''}`}>
+          <div className="flex h-full">
             <div
               className={`flex h-full w-full min-w-0 flex-col overflow-hidden bg-white ${
                 mobile
-                  ? 'sm:max-h-[780px] sm:w-[390px] sm:flex-none sm:rounded-[44px] sm:border-[10px] sm:border-ink sm:shadow-[0_12px_40px_rgba(29,29,31,0.18)]'
-                  : 'sm:max-w-[800px] sm:rounded-xl sm:shadow-[0_0_0_1px_rgba(29,29,31,0.08),0_2px_8px_rgba(29,29,31,0.05)]'
+                  ? 'sm:max-h-[780px] sm:w-[390px] sm:flex-none sm:rounded-[44px] sm:border-[10px] sm:border-ink'
+                  : 'max-w-[888px]'
               }`}
             >
               {/* 手机样机顶部的听筒条 */}
@@ -316,7 +316,7 @@ export function ScenarioDemo() {
                   <span className="h-[5px] w-16 rounded-full bg-ink/15" />
                 </div>
               )}
-              <div ref={chatRef} className={`min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin] ${mobile ? 'px-3 py-3' : 'px-4 py-5 md:px-6'}`}>
+              <div ref={chatRef} className={`min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin] ${mobile ? 'px-3 py-3' : 'px-4 pb-5 pt-2 md:px-6'}`}>
                 <div className="space-y-5">
                   <UserTurn avatar={!mobile}>T4000 是什么情况？</UserTurn>
                   {/* 一轮回复 = 一张卡片：等确认的工单卡本身就写明了两个系统不一致，不再在上面另加文字气泡 */}
