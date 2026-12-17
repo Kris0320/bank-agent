@@ -1,6 +1,10 @@
 // 第五版：一轮回复 = 一张卡片（AI 小招规则：纯文字气泡只用于一句话；状态、列表、带按钮的回复用卡片）。
 // 卡片结构沿用小招的 Card anatomy：
-//   标题区：状态图标 + 标题（程序写）+ 开头句（模型写的那一两句，13px 灰）
+//   标题区：标题（程序写）+ 开头句（模型写的那一两句，13px 灰）
+//     图标只给警告（冲突卡）：小招规则里标题前的图标只用于状态、警告、产品标识。
+//     这张卡有灰底内容块，所以图标只放在标题行里，描述不缩进，和内容块共用左边缘。
+//     查交易是查询结果，「处理中」只是数据里的一个字段，不放图标，文字全部顶格。
+//     单个字段异常（金额空、状态看不懂）只把那一格标出来，不把整张卡升级成警告
 //   内容区：灰底区块，明细、对照表、指引编号列表、安全提醒（全部来自工具返回的数据，模型改不了）
 //   小字：12px，规则或处理说明
 //   底部按钮：只有冲突卡有（不提交 / 确认提交）
@@ -63,7 +67,21 @@ const T = {
   },
 };
 
-const STATUS_ICON: Record<string, Icon> = { completed: 'check', pending: 'clock', failed: 'cross' };
+const KNOWN_STATUS = ['completed', 'pending', 'failed'];
+
+// 单个字段的异常：橙色浅底标出来（和安全提醒同一个橙色），文字保持深色，小字也看得清
+function Flag({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="rounded px-1 py-px" style={{ background: 'rgba(232,131,58,0.14)' }}>
+      {children}
+    </span>
+  );
+}
+
+function StatusText({ status, lang }: { status: string; lang: Lang }) {
+  const text = statusText(status, lang);
+  return KNOWN_STATUS.includes(status) ? <>{text}</> : <Flag>{text}</Flag>;
+}
 
 const statusText = (status: string, lang: Lang) => T[lang].status[status] ?? T[lang].unknown(status);
 
@@ -87,16 +105,16 @@ function TxBlock({ tx, showId }: { tx: Tx; showId: boolean }) {
     <div className="rounded-xl bg-surface px-4 py-3 text-[12.5px]">
       {showId && (
         <p className="mb-1.5 font-medium text-ink/85">
-          {tx.id} · {statusText(tx.status, tx.lang)}
+          {tx.id} · <StatusText status={tx.status} lang={tx.lang} />
         </p>
       )}
       <dl className="grid grid-cols-3 gap-x-3">
         {[
           [t.payee, tx.payee],
-          [t.amount, tx.amount ?? t.noAmount],
+          [t.amount, tx.amount ?? <Flag>{t.noAmount}</Flag>],
           [t.date, tx.date],
         ].map(([label, value]) => (
-          <div key={label} className="min-w-0">
+          <div key={String(label)} className="min-w-0">
             <dt className="text-ink/65">{label}</dt>
             <dd className="break-words font-medium text-ink/85">{value}</dd>
           </div>
@@ -136,7 +154,7 @@ function ConflictTable({ c }: { c: Conflict }) {
               <tr key={r.key}>
                 <th className="py-0.5 font-normal text-ink/65">{r.label}</th>
                 {[r.a, r.b].map((v, i) => (
-                  <td key={i} className={`py-0.5 font-medium ${diff ? '' : 'text-ink/85'}`} style={diff ? { color: BLUE } : undefined}>
+                  <td key={i} className={`py-0.5 font-medium [overflow-wrap:anywhere] ${r.key === 'date' ? 'whitespace-nowrap' : ''} ${diff ? '' : 'text-ink/85'}`} style={diff ? { color: BLUE } : undefined}>
                     {v}
                   </td>
                 ))}
@@ -208,43 +226,48 @@ export function ResponseCard({
   const safety = cards.find((c): c is Safety => c.kind === 'safety');
 
   // 标题区：谁是这张卡的主角
-  let icon: Icon | undefined;
-  let title: string;
+  // 只有冲突卡带图标：它是警告，程序没法自己判断，要用户决定交不交工单
+  const icon: Icon | undefined = conflict ? 'warn' : undefined;
+  let title: React.ReactNode;
+  let label: string;
   if (conflict) {
-    icon = 'warn';
-    title = `${conflict.id} · ${t.conflictTitle}`;
+    title = label = `${conflict.id} · ${t.conflictTitle}`;
   } else if (txs.length === 1) {
-    icon = STATUS_ICON[txs[0].status] ?? 'warn';
-    title = `${txs[0].id} · ${statusText(txs[0].status, lang)}`;
+    label = `${txs[0].id} · ${statusText(txs[0].status, lang)}`;
+    title = (
+      <>
+        {txs[0].id} · <StatusText status={txs[0].status} lang={lang} />
+      </>
+    );
   } else if (txs.length > 1) {
-    title = t.found(txs.length);
+    title = label = t.found(txs.length);
   } else if (guidance.length) {
-    title = `${t.guidance} · ${t.issue[guidance[0].issue] ?? guidance[0].issue}`;
+    title = label = `${t.guidance} · ${t.issue[guidance[0].issue] ?? guidance[0].issue}`;
   } else {
-    icon = 'warn';
-    title = t.safety;
+    title = label = t.safety;
   }
   // 只有指引、没有交易时，指引就是标题，内容区不再重复小标题
   const guidanceIsTitle = !conflict && txs.length === 0 && guidance.length > 0;
 
   return (
     <section
-      aria-label={title}
+      aria-label={label}
       // 宽度按卡片类型：冲突对照表 736，其余状态卡 420
       style={{ width: conflict ? 736 : 420, maxWidth: '100%' }}
       className="rounded-2xl rounded-tl-md bg-white p-4 shadow-[0px_2px_4px_0px_rgba(83,82,117,0.06)]"
     >
-      <div className="flex gap-3">
-        {icon && <Disc icon={icon} />}
-        <div className="min-w-0 flex-1">
-          <h3 className="text-[16px] font-semibold leading-[1.3] text-ink">{title}</h3>
-          {answer.trim() && (
-            <p className="mt-1 whitespace-pre-wrap break-words text-[13px] leading-[1.5] text-ink/65">
-              {answer.trim().replace(/\*\*/g, '')}
-            </p>
-          )}
-        </div>
+      {/* 有灰底内容块的卡：图标只跟标题放在一行，描述和下面所有内容共用卡片左边缘。
+          （短状态卡才让描述缩进对齐标题，见 TicketCard） */}
+      {/* 标题在手机上折成两行时，图标对齐第一行，不跑到两行中间 */}
+      <div className="flex items-start gap-2">
+        {icon && <Disc icon={icon} inline />}
+        <h3 className="min-w-0 flex-1 text-[16px] font-semibold leading-[1.3] text-ink">{title}</h3>
       </div>
+      {answer.trim() && (
+        <p className="mt-1 whitespace-pre-wrap break-words text-[13px] leading-[1.5] text-ink/65">
+          {answer.trim().replace(/\*\*/g, '')}
+        </p>
+      )}
 
       <div className="mt-3 space-y-3">
         {conflict && <ConflictTable c={conflict} />}

@@ -234,13 +234,14 @@ export function TicketCard({
 }
 
 // 状态圆点：工单卡和回答卡片共用
-export function Disc({ icon }: { icon: Icon }) {
+// inline：和标题放在同一行、由外层居中对齐时用，去掉为了对齐首行文字加的上边距
+export function Disc({ icon, inline = false }: { icon: Icon; inline?: boolean }) {
   const disc = DISC[icon];
   return (
     <svg
       aria-hidden
       viewBox="0 0 20 20"
-      className="mt-0.5 h-5 w-5 flex-none rounded-full"
+      className={`${inline ? '' : 'mt-0.5 '}h-5 w-5 flex-none rounded-full`}
       style={{ background: disc.color }}
       fill="none"
       stroke="#fff"
