@@ -131,6 +131,7 @@ export function applyTicketEvents(groups: TraceGroup[], events: TicketView['even
   return events.reduce<TraceGroup[]>((g, e) => {
     if (e.who === '用户') return push(g, { kind: 'user', actor: '用户', title: e.text });
     if (e.who === '银行系统') return push(g, { kind: 'bank', actor: '银行', title: e.text });
+    if (e.who === 'Agent') return push(g, { kind: 'tool', actor: 'Claude', title: e.text });
     if (e.blocked) return push(g, { kind: 'blocked', actor: '程序', title: e.text });
     return push(g, { kind: 'program', actor: '程序', title: e.text });
   }, groups);

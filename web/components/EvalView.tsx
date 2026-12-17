@@ -17,35 +17,67 @@ const TEXT: Record<Status, string> = {
   error: 'text-ink/55',
 };
 
-const CARD = 'rounded-[16px] border border-ink/10 bg-white';
-const SECTION_TITLE = 'text-[17px] font-semibold';
+// 照 Google AI Studio 的 Rate Limit 页：数据放在浅边框的圆角容器里，表头灰字、行间细线
+const BOX = 'rounded-xl border border-ink/10 bg-white';
+const TH = 'px-4 py-3 text-left text-[13px] font-normal text-ink/50';
+const TD = 'px-4 py-3.5 align-top';
 
 const money = (n: number) => `$${n.toFixed(4)}`;
 
-function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
+// 统计数字排在一个容器里，用竖线隔开，不再一格一张卡
+function Stats({ items }: { items: { label: string; value: string; note: string }[] }) {
   return (
-    <div className={`${CARD} px-5 py-4`}>
-      <p className="text-[13px] text-ink/60">{label}</p>
-      <p className="mt-1 text-[26px] font-semibold leading-tight tabular-nums">{value}</p>
-      {note && <p className="mt-1 text-[12px] text-ink/50">{note}</p>}
+    <div className={`${BOX} grid grid-cols-2 md:grid-cols-4`}>
+      {items.map((it, i) => (
+        <div
+          key={it.label}
+          className={`px-5 py-4 ${i % 2 ? 'border-l border-ink/[0.08]' : ''} ${i > 1 ? 'border-t border-ink/[0.08] md:border-t-0' : ''} ${
+            i === 2 ? 'md:border-l' : ''
+          }`}
+        >
+          <p className="text-[13px] text-ink/55">{it.label}</p>
+          <p className="mt-1 text-[24px] font-semibold leading-tight tabular-nums">{it.value}</p>
+          <p className="mt-1 text-[12px] text-ink/45">{it.note}</p>
+        </div>
+      ))}
     </div>
   );
 }
 
-// 一次运行的通过 / 没通过 / 没跑成，按条数比例画成一条
-function ResultBar({ pass, fail, error, total }: { pass: number; fail: number; error: number; total: number }) {
+// 小节标题：标题 + 一行灰字说明，右边可以放操作（照 AI Studio 的「Rate limits by model」）
+function SectionHead({ id, title, desc, right }: { id: string; title: string; desc: React.ReactNode; right?: React.ReactNode }) {
   return (
-    <div>
-      <div className="flex h-2 overflow-hidden rounded-full bg-ink/[0.06]" aria-hidden>
+    <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      <div className="min-w-0 max-w-[76ch]">
+        <h2 id={id} className="text-[17px] font-semibold">
+          {title}
+        </h2>
+        <p className="mt-1 text-[14px] leading-[1.7] text-ink/55">{desc}</p>
+      </div>
+      {right}
+    </div>
+  );
+}
+
+// 通过数：一条细的比例条 + 数字（照 AI Studio 表格里「0 / 5」前面那条）
+function PassCell({ pass, fail, error, total }: { pass: number; fail: number; error: number; total: number }) {
+  return (
+    <div className="w-[132px]">
+      <p className="text-[14px] tabular-nums">
+        {pass} <span className="text-ink/40">/ {total}</span>
+      </p>
+      <div className="mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-ink/[0.06]" aria-hidden>
         <span className={DOT.pass} style={{ width: `${(pass / total) * 100}%` }} />
         <span className={DOT.fail} style={{ width: `${(fail / total) * 100}%` }} />
         <span className={DOT.error} style={{ width: `${(error / total) * 100}%` }} />
       </div>
-      <p className="mt-1.5 text-[13px] tabular-nums text-ink/70">
-        通过 {pass} / {total}
-        {fail > 0 && <span className="text-[#B03A2B]"> · 没通过 {fail}</span>}
-        {error > 0 && <span className="text-ink/50"> · 没跑成 {error}</span>}
-      </p>
+      {(fail > 0 || error > 0) && (
+        <p className="mt-1 text-[12px] tabular-nums">
+          {fail > 0 && <span className="text-[#B03A2B]">没通过 {fail}</span>}
+          {fail > 0 && error > 0 && <span className="text-ink/30"> · </span>}
+          {error > 0 && <span className="text-ink/50">没跑成 {error}</span>}
+        </p>
+      )}
     </div>
   );
 }
@@ -82,7 +114,7 @@ function CaseDetail({ id }: { id: number }) {
   const res: Result | undefined = run?.results[id];
 
   return (
-    <div className={`${CARD} p-5`}>
+    <div className={`${BOX} p-5`}>
       <p className="text-[13px] text-ink/55">
         第 {c.id} 条{c.action !== '–' && ` · 期望动作：${c.action}`}
       </p>
@@ -153,154 +185,207 @@ function CaseDetail({ id }: { id: number }) {
   );
 }
 
+// 出过问题的用例：任何一版没通过或没跑成
+const TROUBLED = new Set(CASES.filter((c) => RUNS.some((r) => r.results[c.id] && r.results[c.id].status !== 'pass')).map((c) => c.id));
+
 export function EvalView() {
   const [selected, setSelected] = useState(7);
+  const [onlyTrouble, setOnlyTrouble] = useState(false);
+  // 版本表默认只显示最近两版，免得把逐条结果挤到下面（照 AI Studio 表格底部的「See more」）
+  const [allVersions, setAllVersions] = useState(false);
+  const versions = [...RUNS].reverse();
+  const shown = allVersions ? versions : versions.slice(0, 2);
 
   return (
-    <div className="space-y-10">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="固定测试用例" value={`${CASES.length} 条`} note="每次改动都重跑全部" />
-        <Stat label="完整运行" value={`${RUNS.length} 次`} note={`第一版到${VERSIONS[LATEST.key].label}`} />
-        <Stat
-          label="最近一次通过"
-          value={`${LATEST.pass} / ${LATEST.total}`}
-          note={`${VERSIONS[LATEST.key].label}，脚本判定`}
-        />
-        <Stat label="最近一次花费" value={money(LATEST.cost)} note={`整轮用时 ${LATEST.seconds} 秒`} />
-      </div>
+    <div className="space-y-12">
+      <Stats
+        items={[
+          { label: '固定测试用例', value: `${CASES.length} 条`, note: '每次改动都重跑全部' },
+          { label: '完整运行', value: `${RUNS.length} 次`, note: `第一版到${VERSIONS[LATEST.key].label}` },
+          { label: '最近一次通过', value: `${LATEST.pass} / ${LATEST.total}`, note: `${VERSIONS[LATEST.key].label}，脚本判定` },
+          { label: '最近一次花费', value: money(LATEST.cost), note: `整轮用时 ${LATEST.seconds} 秒` },
+        ]}
+      />
 
-      <section aria-labelledby="eval-versions">
-        <h2 id="eval-versions" className={SECTION_TITLE}>
-          每一版改了什么
-        </h2>
-        <p className="mt-1.5 max-w-[72ch] text-[14px] leading-[1.7] text-ink/70">
-          每一版只改一处，再重跑全部用例，看以前通过的有没有变差。脚本只能查有没有调用工具、有没有出现某些词；
-          每次都要逐条看回答，所以下面「看完回答后」那一列才是结论。标了「检查变了」的版本，通过数不能和上一版直接比。
-        </p>
-        <ol className="mt-4 space-y-3">
-          {[...RUNS].reverse().map((r) => {
-            const v = VERSIONS[r.key];
-            return (
-              <li key={r.key} className={`${CARD} grid gap-4 p-5 md:grid-cols-[150px_minmax(0,1fr)_200px]`}>
-                <div>
-                  <p className="text-[15px] font-semibold">{v.label}</p>
-                  <p className="mt-0.5 text-[12px] tabular-nums text-ink/50">
-                    {r.date} · {money(r.cost)}
-                  </p>
-                </div>
-                <div className="min-w-0 space-y-1.5 text-[14px] leading-[1.6]">
-                  <p>
-                    <span className="text-ink/50">改了：</span>
-                    {v.change}
-                  </p>
-                  {v.checksChanged && (
-                    <p>
-                      <span className="mr-1.5 rounded-full bg-[rgba(232,131,58,0.14)] px-2 py-0.5 text-[12px] text-[#9a4f17]">
-                        检查变了
-                      </span>
-                      <span className="text-ink/70">{v.checksChanged}</span>
-                    </p>
-                  )}
-                  <p>
-                    <span className="text-ink/50">看完回答后：</span>
-                    {v.review}
-                  </p>
-                </div>
-                <ResultBar pass={r.pass} fail={r.fail} error={r.error} total={r.total} />
-              </li>
-            );
-          })}
-        </ol>
+      <section aria-labelledby="eval-versions" className="space-y-4">
+        <SectionHead
+          id="eval-versions"
+          title="每一版改了什么"
+          desc="每一版只改一处，再重跑全部用例。脚本只能查有没有调用工具、有没有出现某些词，所以每次都逐条看回答；「看完回答后」才是结论。标了「检查变了」的版本，通过数不能和上一版直接比。"
+        />
+        <div className={`${BOX} overflow-x-auto`}>
+          <table className="w-full min-w-[760px] border-collapse text-[14px] leading-[1.6]">
+            <thead>
+              <tr className="border-b border-ink/[0.08]">
+                <th className={`${TH} w-[150px]`}>版本</th>
+                <th className={TH}>改了什么</th>
+                <th className={`${TH} w-[164px]`}>通过</th>
+                <th className={`${TH} w-[120px] text-right`}>整轮花费</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((r) => {
+                const v = VERSIONS[r.key];
+                return (
+                  <tr key={r.key} className="border-t border-ink/[0.06] first:border-0">
+                    <td className={TD}>
+                      <p className="font-medium">{v.label}</p>
+                      <p className="text-[12px] tabular-nums text-ink/45">{r.date}</p>
+                      {v.checksChanged && (
+                        <span className="mt-1.5 inline-block rounded bg-[rgba(232,131,58,0.12)] px-1.5 text-[11px] leading-[18px] text-[#9a4f17]">
+                          检查变了
+                        </span>
+                      )}
+                    </td>
+                    <td className={`${TD} min-w-0`}>
+                      <p>{v.change}</p>
+                      <p className="mt-1 text-[13px] text-ink/60">
+                        <span className="text-ink/40">看完回答后：</span>
+                        {v.review}
+                      </p>
+                      {v.checksChanged && (
+                        <p className="mt-1 text-[13px] text-ink/60">
+                          <span className="text-ink/40">检查：</span>
+                          {v.checksChanged}
+                        </p>
+                      )}
+                    </td>
+                    <td className={TD}>
+                      <PassCell pass={r.pass} fail={r.fail} error={r.error} total={r.total} />
+                    </td>
+                    <td className={`${TD} text-right tabular-nums text-ink/70`}>{money(r.cost)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          {versions.length > 2 && (
+            <button
+              type="button"
+              aria-expanded={allVersions}
+              onClick={() => setAllVersions((v) => !v)}
+              className="flex w-full items-center justify-center gap-1.5 border-t border-ink/[0.06] py-3 text-[14px] text-ink/70 transition-colors duration-200 ease-apple hover:bg-ink/[0.02] hover:text-ink focus-visible:bg-ink/[0.03] focus-visible:outline-none"
+            >
+              {allVersions ? '只看最近两版' : `查看全部 ${versions.length} 个版本`}
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={`transition-transform duration-200 ease-apple ${allVersions ? 'rotate-180' : ''}`}>
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </button>
+          )}
+        </div>
       </section>
 
-      <section aria-labelledby="eval-cases">
-        <h2 id="eval-cases" className={SECTION_TITLE}>
-          逐条结果
-        </h2>
-        <p className="mt-1.5 max-w-[72ch] text-[14px] leading-[1.7] text-ink/70">
-          点一条，看它在每一版的回答。
-          <span className="ml-2 inline-flex items-center gap-3 align-middle text-[13px] text-ink/60">
-            {(['pass', 'fail', 'error'] as Status[]).map((s) => (
-              <span key={s} className="inline-flex items-center gap-1.5">
-                <span className={`h-2 w-2 rounded-full ${DOT[s]}`} aria-hidden />
-                {STATUS_LABEL[s]}
+      <section aria-labelledby="eval-cases" className="space-y-4">
+        <SectionHead
+          id="eval-cases"
+          title="逐条结果"
+          desc={
+            <>
+              点一条，看它在每一版的回答。
+              <span className="ml-2 inline-flex items-center gap-3 align-middle text-[13px]">
+                {(['pass', 'fail', 'error'] as Status[]).map((st) => (
+                  <span key={st} className="inline-flex items-center gap-1.5">
+                    <span className={`h-2 w-2 rounded-full ${DOT[st]}`} aria-hidden />
+                    {STATUS_LABEL[st]}
+                  </span>
+                ))}
               </span>
-            ))}
-          </span>
-        </p>
+            </>
+          }
+          right={
+            // 照 AI Studio 右上角的「All models」开关
+            <label className="flex cursor-pointer items-center gap-2 text-[14px] text-ink/75">
+              <span className="relative inline-flex">
+                <input
+                  type="checkbox"
+                  checked={onlyTrouble}
+                  onChange={(e) => setOnlyTrouble(e.target.checked)}
+                  className="peer sr-only"
+                />
+                <span className="h-5 w-9 rounded-full bg-ink/15 transition-colors duration-200 ease-apple peer-checked:bg-ink peer-focus-visible:ring-2 peer-focus-visible:ring-ink/30" />
+                <span className="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform duration-200 ease-apple peer-checked:translate-x-4" />
+              </span>
+              只看出过问题的（{TROUBLED.size} 条）
+            </label>
+          }
+        />
 
-        <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
-          <div className={`${CARD} overflow-x-auto`}>
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
+          <div className={`${BOX} overflow-x-auto`}>
             <table className="w-full min-w-[560px] border-collapse text-[14px]">
               <thead>
-                <tr className="border-b border-ink/10 text-left text-[12px] text-ink/55">
-                  <th className="py-2.5 pl-4 pr-2 font-normal">#</th>
-                  <th className="px-2 py-2.5 font-normal">用例</th>
-                  <th className="px-2 py-2.5 font-normal">期望动作</th>
+                <tr className="border-b border-ink/[0.08]">
+                  <th className={`${TH} w-10 pr-1`}>#</th>
+                  <th className={`${TH} px-2`}>用例</th>
+                  <th className={`${TH} px-2`}>期望动作</th>
                   {RUNS.map((r) => (
-                    <th key={r.key} className="px-1.5 py-2.5 text-center font-normal">
+                    <th key={r.key} className="px-1.5 py-3 text-center text-[13px] font-normal text-ink/50">
                       {VERSIONS[r.key].label.replace('第', '').replace('版', '')}
                     </th>
                   ))}
                 </tr>
               </thead>
-              {GROUPS.map((g) => (
-                <tbody key={g.title}>
-                  <tr>
-                    <th
-                      colSpan={3 + RUNS.length}
-                      scope="colgroup"
-                      className="bg-ink/[0.025] py-2 pl-4 text-left text-[12px] font-medium text-ink/60"
-                    >
-                      {g.title}
-                    </th>
-                  </tr>
-                  {CASES.filter((c) => c.id >= g.from && c.id <= g.to).map((c) => {
-                    const on = c.id === selected;
-                    return (
-                      <tr
-                        key={c.id}
-                        onClick={() => setSelected(c.id)}
-                        className={`cursor-pointer border-t border-ink/[0.05] transition-colors duration-150 ease-apple ${
-                          on ? 'bg-[#3a6fb8]/[0.08]' : 'hover:bg-ink/[0.025]'
-                        }`}
+              {GROUPS.map((g) => {
+                const rows = CASES.filter((c) => c.id >= g.from && c.id <= g.to && (!onlyTrouble || TROUBLED.has(c.id)));
+                if (!rows.length) return null;
+                return (
+                  <tbody key={g.title}>
+                    <tr>
+                      <th
+                        colSpan={3 + RUNS.length}
+                        scope="colgroup"
+                        className="border-t border-ink/[0.06] bg-ink/[0.02] px-4 py-2 text-left text-[12px] font-medium text-ink/55"
                       >
-                        <td className="py-2 pl-4 pr-2 tabular-nums text-ink/50">{c.id}</td>
-                        <td className="px-2 py-2">
-                          <button
-                            type="button"
-                            aria-pressed={on}
-                            onClick={() => setSelected(c.id)}
-                            className="text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3a6fb8]/40"
-                          >
-                            {c.name}
-                          </button>
-                        </td>
-                        <td className="whitespace-nowrap px-2 py-2 text-ink/60">{c.action}</td>
-                        {RUNS.map((r) => {
-                          const res = r.results[c.id];
-                          return (
-                            <td key={r.key} className="px-1.5 py-2 text-center">
-                              {res ? (
-                                <span
-                                  role="img"
-                                  aria-label={`${VERSIONS[r.key].label}：${STATUS_LABEL[res.status]}`}
-                                  title={`${VERSIONS[r.key].label}：${STATUS_LABEL[res.status]}${res.reason && res.status !== 'pass' ? `（${res.reason}）` : ''}`}
-                                  className={`inline-block h-2.5 w-2.5 rounded-full ${DOT[res.status]}`}
-                                />
-                              ) : (
-                                <span className="text-[12px] text-ink/25" title="这一版还没有这条用例">
-                                  –
-                                </span>
-                              )}
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              ))}
+                        {g.title}
+                      </th>
+                    </tr>
+                    {rows.map((c) => {
+                      const on = c.id === selected;
+                      return (
+                        <tr
+                          key={c.id}
+                          onClick={() => setSelected(c.id)}
+                          className={`cursor-pointer border-t border-ink/[0.05] transition-colors duration-150 ease-apple ${
+                            on ? 'bg-ink/[0.05]' : 'hover:bg-ink/[0.025]'
+                          }`}
+                        >
+                          <td className="py-2.5 pl-4 pr-1 tabular-nums text-ink/45">{c.id}</td>
+                          <td className="px-2 py-2.5">
+                            <button
+                              type="button"
+                              aria-pressed={on}
+                              onClick={() => setSelected(c.id)}
+                              className={`text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20 ${on ? 'font-medium' : ''}`}
+                            >
+                              {c.name}
+                            </button>
+                          </td>
+                          <td className="whitespace-nowrap px-2 py-2.5 text-ink/55">{c.action}</td>
+                          {RUNS.map((r) => {
+                            const res = r.results[c.id];
+                            return (
+                              <td key={r.key} className="px-1.5 py-2.5 text-center">
+                                {res ? (
+                                  <span
+                                    role="img"
+                                    aria-label={`${VERSIONS[r.key].label}：${STATUS_LABEL[res.status]}`}
+                                    title={`${VERSIONS[r.key].label}：${STATUS_LABEL[res.status]}${res.reason && res.status !== 'pass' ? `（${res.reason}）` : ''}`}
+                                    className={`inline-block h-2.5 w-2.5 rounded-full ${DOT[res.status]}`}
+                                  />
+                                ) : (
+                                  <span className="text-[12px] text-ink/25" title="这一版还没有这条用例">
+                                    –
+                                  </span>
+                                )}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                );
+              })}
             </table>
           </div>
 

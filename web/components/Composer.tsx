@@ -119,7 +119,7 @@ export function Composer({
               </ul>
             )}
           </div>
-          {/* 一直显示：这个 agent 的工具只能读，不能改任何东西 */}
+          {/* 一直显示：这个 Agent 的工具只能读，不能改任何东西 */}
           <span className="hidden h-8 items-center gap-1.5 rounded-lg bg-ink/[0.05] px-2.5 text-[13px] text-ink/65 sm:flex">
             <Icons.lock />
             只能查询

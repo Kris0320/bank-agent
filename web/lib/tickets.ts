@@ -12,7 +12,7 @@ export type Status =
   | 'needs_support'; // 核实到上限仍没有结果
 
 export type TraceEvent = {
-  who: '用户' | 'agent' | '程序' | '银行系统';
+  who: '用户' | 'Agent' | '程序' | '银行系统';
   text: string;
   blocked?: boolean;
 };
@@ -85,9 +85,9 @@ const notFound: Result = { ok: false, code: 404, error: '找不到这张工单' 
 function scriptedAgentEvents(): TraceEvent[] {
   return [
     { who: '用户', text: 'T4000 是什么情况？' },
-    { who: 'agent', text: '请求调用 get_transaction_status(T4000)' },
+    { who: 'Agent', text: '请求调用 get_transaction_status(T4000)' },
     { who: '程序', text: '返回：两个系统的记录冲突，一边已完成，一边处理中' },
-    { who: 'agent', text: '请求调用 prepare_support_ticket(T4000)' },
+    { who: 'Agent', text: '请求调用 prepare_support_ticket(T4000)' },
   ];
 }
 

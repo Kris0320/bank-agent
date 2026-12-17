@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { LiveDemo } from '@/components/LiveDemo';
 import { ScenarioDemo } from '@/components/ScenarioDemo';
 import { EvalView } from '@/components/EvalView';
-import { Icons, PageHeader } from '@/components/Console';
+import { BTN_GHOST, Icons, PageHeader } from '@/components/Console';
 
 const VIEWS = [
   {
@@ -12,7 +12,7 @@ const VIEWS = [
     group: '演示',
     nav: '调试台',
     icon: Icons.chat,
-    title: '和 agent 对话',
+    title: '和 Agent 对话',
     intro: (
       <>
         真实调用 Claude 回答。它能查交易、转述银行事先写好的指引；遇到两个系统记录冲突，会准备一张工单草稿，
@@ -41,6 +41,8 @@ const VIEWS = [
     nav: '测试评估',
     icon: Icons.checks,
     title: '测试评估',
+    badge: '44 条用例 · 6 次运行',
+    doc: { label: '测试用例', href: 'https://github.com/Kris0320/bank-agent/blob/main/tests/cases.md' },
     intro: (
       <>
         44 条固定用例，覆盖正常查询、追问、转人工、工具出错、数据冲突和越权。每改一版就重跑全部，
@@ -86,7 +88,7 @@ export default function Page() {
     <div className="flex h-dvh flex-col bg-white lg:flex-row">
       <aside className="flex-none bg-canvas lg:flex lg:w-[232px] lg:flex-col">
         <div className="flex h-12 items-center justify-between gap-3 px-4 lg:h-16 lg:px-5">
-          <p className="truncate text-[16px] font-semibold text-ink">模拟银行客服 agent</p>
+          <p className="truncate text-[16px] font-semibold text-ink">模拟银行客服 Agent</p>
           <a
             href={REPO}
             target="_blank"
@@ -155,7 +157,22 @@ export default function Page() {
 
           <div hidden={view === 'live'} className="px-4 pb-12 pt-6 md:px-8 md:pt-8">
             <div className="mx-auto max-w-[1180px]">
-              <PageHeader title={active.title} desc={active.intro} />
+              <PageHeader
+                title={active.title}
+                badge={'badge' in active ? active.badge : undefined}
+                desc={active.intro}
+                actions={
+                  'doc' in active ? (
+                    <a href={active.doc.href} target="_blank" rel="noreferrer" className={BTN_GHOST}>
+                      <Icons.doc />
+                      {active.doc.label}
+                      <span aria-hidden className="text-ink/40">
+                        ↗
+                      </span>
+                    </a>
+                  ) : undefined
+                }
+              />
               <p className="mt-2 text-[12px] leading-[1.6] text-ink/50 lg:hidden">{NOTICE}</p>
               <div className="mt-8">
                 {/* 场景演示同样一直保留，切走再回来不丢状态 */}

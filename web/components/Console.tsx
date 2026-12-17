@@ -23,7 +23,7 @@ export function PageHeader({
   hideDescOnMobile?: boolean;
 }) {
   return (
-    <div className={`flex flex-wrap items-center justify-between gap-x-6 gap-y-3 ${className}`}>
+    <div className={`flex flex-wrap justify-between gap-x-6 gap-y-3 ${desc ? 'items-start' : 'items-center'} ${className}`}>
       <div className="min-w-0 max-w-[80ch]">
         <div className="flex min-w-0 items-center gap-2.5">
           <h1 className="flex-none text-[20px] font-semibold leading-[1.4] text-ink">{title}</h1>
@@ -161,6 +161,12 @@ export const Icons = {
     <Icon size={14}>
       <rect x="5" y="11" width="14" height="9" rx="2" />
       <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </Icon>
+  ),
+  doc: () => (
+    <Icon>
+      <path d="M7 3h7l5 5v13H7z" />
+      <path d="M14 3v5h5M10 13h6M10 17h6" />
     </Icon>
   ),
   github: () => (
