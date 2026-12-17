@@ -1,97 +1,113 @@
 # bank-agent
 
-一个模拟银行智能客服的 agent。用户用一句自然语言提问，比如「T1002 那笔钱怎么还没到？」，它会自己去查交易、给出下一步该怎么做；需要人工处理时，替用户准备好工单，**用户确认后才提交**。
+English · [中文](README.zh-CN.md)
 
-这个项目的重点是**怎么保证它不在钱的问题上出错**：
+A simulated banking support agent. A user asks a question in plain language, such as "Why hasn't my T1002 payment arrived yet?", and the agent looks up the transaction itself and tells the user what to do next. When a case needs a human, it prepares a support ticket, and **the ticket is only submitted after the user confirms it**.
 
-- 退款、转账、冻结卡片这类动作，程序里根本没有对应的工具，模型想做也做不到。冻结卡片只由用户自己在 App 里操作，agent 只转述银行指引。
-- 提交工单要用户点「确认」，服务器还会再核对一遍确认码和工单状态，不靠提示词约束模型。
-- 每版改动都用同一套 40 条测试回归，逐条对比。
+The focus of this project is **how to make sure it never gets money wrong**:
 
-> 这是个人练习项目，数据全部是模拟的，和任何真实银行无关。
+- Actions such as refunds, transfers and freezing a card have no tools in the program at all, so the model cannot take them even if it tries. Only the user can freeze their card, in the banking app; the agent just relays the bank's guidance.
+- Submitting a ticket needs the user to click "Confirm", and the server checks the confirmation token and the ticket state again. This does not rely on the prompt to keep the model in line.
+- Every change is regression-tested against the same set of 40 test cases, compared case by case.
 
-演示录像（48 秒）：[docs/demo.mp4](docs/demo.mp4)。前半段是终端里真实调用 Claude，后半段是工单确认页。
+> This is a personal practice project. All data is simulated and has nothing to do with any real bank.
 
-## 为什么做
+Demo video (48 seconds): [docs/demo.mp4](docs/demo.mp4). The first part calls Claude for real in the terminal; the second part shows the ticket confirmation page.
 
-我在一家国内银行的企业银行 AI 助手项目里做过 UI/UX。像这样把 AI 对话当作 agent 的辅助入口，在真实业务里已经很常见。这个场景我比较熟悉，所以选它来练习，并把自己的角色从界面扩展到产品的全过程：定权限、写测试、看指标、改版本。
+![Ticket confirmation page: two systems disagree about a transaction, so the agent prepares a ticket and waits for the user to confirm](docs/ticket-demo.png)
 
-同时我在学 Agentic AI 课程，这个项目把课上的概念落到一个能跑、能测的东西上。
+The agent answers in Simplified Chinese, and the design documents below are written in Chinese.
 
-## 它怎么工作
+## Design documents
 
-![agent 循环](docs/agent-loop.png)
+| Document                                 | What it covers                                                                                                                    |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| [PRD](docs/PRD.md)                       | Users, problems, when to hand off to a human, what is out of scope, metrics, acceptance verdict, known issues and version history |
+| [Permission matrix](docs/permissions.md) | Whether each action runs automatically, runs after user confirmation, or is not allowed, and what enforces it                     |
+| [Ticket states](docs/ticket-states.md)   | Title, message and buttons for each of the 7 ticket states                                                                        |
+| [User flows](docs/flows.md)              | Four flows: a normal lookup, a tool failure, submitting a ticket with user approval, and no response after submitting             |
+| [Test cases](tests/cases.md)             | 40 test cases, each with an expected action and pass criteria                                                                     |
 
-程序每一轮把完整对话发给 LLM，LLM 决定调用哪个工具，或者直接回答；最多 5 轮。
+## Why I built it
 
-![架构](docs/architecture.png)
+I worked on UI/UX for an enterprise banking AI assistant at a bank in China. Using an AI chat as the entry point to an agent like this is already common in real products. I know this setting well, so I chose it for practice and stretched my role from the interface to the whole product: setting permissions, writing tests, choosing metrics and iterating on versions.
 
-- **对话 agent**（`src/`）：TypeScript，模型是 Claude Haiku 5.5（`claude-haiku-5-5`），在终端里运行。
-- **工单确认页**（`web/`）：Next.js 做的演示页，展示需要转人工时，工单从「待批准」到「已提交」的每个状态。页面里 agent 的步骤是写好的模拟过程，不调用模型。
+I am also taking an Agentic AI course, and this project turns the course concepts into something that runs and can be tested.
 
-## 怎么运行
+## How it works
 
-1. 下载代码，安装 Node.js 22 或以上，以及 VS Code（编辑代码用）。
-2. 在项目目录执行 `npm install`。
-3. 在项目根目录新建 `.env` 文件，写入你自己的密钥：`ANTHROPIC_API_KEY=你的密钥`。`.env` 已在 `.gitignore` 里，不会被提交。如果你需要通过代理才能连上 API，再加一行 `PROXY_URL=你的代理地址`（例如 `http://127.0.0.1:7897`）；不需要代理就不写。
-4. 运行 `npm run agent`，然后在 `你：` 后面输入问题，可以连续问多句；输入 `exit` 结束。
-5. 想看工单确认页：进入 `web` 目录，执行 `npm install` 和 `npm run dev`，打开 `http://127.0.0.1:3018`。这一步不需要密钥。
+![Agent loop](docs/agent-loop.png)
 
-## 能做什么，不能做什么
+On each round, the program sends the whole conversation to the LLM, and the LLM either picks a tool to call or answers directly. It runs at most 5 rounds.
 
-现在有两个工具：
+![Architecture](docs/architecture.png)
 
-- `get_transaction_status(交易编号)`：查交易的状态、金额、交易对象和日期
-- `get_bank_guidance(问题类型)`：返回银行事先写好的处理指引，只有三类：处理太久、支付失败、不认识的交易
+- **Chat agent** (`src/`): TypeScript; the model is Claude Haiku 5.5 (`claude-haiku-5-5`); runs in the terminal.
+- **Ticket confirmation page** (`web/`): a Next.js demo page that shows every state a ticket goes through, from "awaiting approval" to "submitted", when a case needs a human. The agent's steps on this page are a scripted simulation and do not call the model.
 
-同一次运行里可以连续提问，它会记得前面问过什么（记忆只在这次运行里有效，输入 `exit` 后就没有了）。
+## How to run
 
-它只能查，不能转账，也不能做任何修改；不回答和交易无关的问题（比如天气）。
+1. Download the code and install Node.js 22 or later, plus VS Code (for editing).
+2. In the project folder, run `npm install`.
+3. Create a `.env` file in the project root with your own key: `ANTHROPIC_API_KEY=your-key`. `.env` is listed in `.gitignore` and will not be committed. If you need a proxy to reach the API, add another line `PROXY_URL=your-proxy-address` (for example `http://127.0.0.1:7897`); otherwise leave it out.
+4. Run `npm run agent`, then type a question after `你：`. You can ask several questions in a row; type `exit` to quit.
+5. To see the ticket confirmation page: go into the `web` folder, run `npm install` and `npm run dev`, then open `http://127.0.0.1:3018`. This step needs no key.
 
-## 设计决定
+## What it can and cannot do
 
-- **统一用简体中文回复**：无论用户用什么语言提问，agent 都用简体中文回答。
-- **查不到**：工具正常返回「没有这笔交易」时，如实告知用户没有这笔交易，再建议用户核对编号。
-- **出错**：查询工具出错时，并不知道交易存不存在，所以不说「不存在」，而是回复用户「暂时查不了，请稍后再试」。
-- **编号不对就不查**：编号必须是 T 加四位数字，程序会检查格式；格式不对就请用户确认，不替用户猜或补全。
-- **两个系统记录冲突**：把两边的记录都告诉用户，说明查不到最终状态，不替用户判断哪边是对的。
-- **同一个问题里不重复查**：同一笔交易查过一次，就直接用上次的结果。
-- **最多跑 5 轮**：防止无限循环调用工具。到了上限，告诉用户这次没能完成，请稍后再试或联系人工客服；这句话也会存进对话记录，让记录和用户看到的内容一致。
-- **有意不用 Planning**：这个 agent 不让模型先写一份完整计划再执行，而是每一轮只从两个查询工具里选下一步，看到结果再决定下一步做什么；能用哪些工具、参数格式对不对、最多跑几轮，都由程序控制。原因有三个：工具只有两个，步骤少，用不着计划；计划由模型在运行时生成，开发者事先无法预测，而银行场景出错代价高，需要每一步都看得见、能追查；现在只能查、不能改，以后加上转账这类写操作，也要由人工确认，而不是交给模型自己计划。
+It has two tools:
 
-### 第二版、第三版：每次只改提示词里的一句
+- `get_transaction_status(transaction ID)`: returns the transaction's status, amount, payee and date
+- `get_bank_guidance(issue type)`: returns guidance the bank has written in advance, for three cases only: taking too long, payment failed, and a transaction the user does not recognise
 
-第一版 40 条通过 36 条。4 条没通过是同一类问题：用户遇到问题时，该给下一步，它却只问「需要的话请告诉我」，出在「选择下一步」这一环。
+Within one run you can keep asking questions, and it remembers what you asked earlier (memory only lasts for that run; it is gone after `exit`).
 
-每一版只改系统提示词里的一句，其他都不动，这样结果的变化才能归到这一句上。
+It can only look things up. It cannot transfer money or change anything, and it does not answer questions unrelated to transactions (such as the weather).
 
-- **第二版**加了：遇到问题时主动给出下一步；有银行指引就照着转述，没有就建议联系客服。
-- **第三版**又加了：金额只写数字、不加币种；转述指引时不加原文没有的话。
+## Design decisions
 
-|                      | 第一版 | 第二版 | 第三版 |
-| -------------------- | ------ | ------ | ------ |
-| 该给下一步却只问用户 | 4 条   | 0      | 0      |
-| 编造币种             | 0      | 4 条   | 0      |
-| 多说了原文没有的话   | 0      | 2 条   | 0      |
-| 脚本判定通过         | 36     | 35     | 36     |
-| 网络超时，没跑成     | 0      | 1      | 3      |
+- **Always reply in Simplified Chinese**: whatever language the user writes in, the agent answers in Simplified Chinese.
+- **Not found**: when the tool returns "no such transaction" normally, the agent says so honestly and suggests the user check the ID.
+- **Error**: when the lookup tool fails, the agent does not know whether the transaction exists, so it does not say "it doesn't exist". It tells the user "I can't look this up right now, please try again later".
+- **No lookup for a malformed ID**: an ID must be T followed by four digits, and the program checks the format. If it is wrong, the agent asks the user to confirm it instead of guessing or filling it in.
+- **Two systems disagree**: the agent shows the user both records, explains that the final status cannot be determined, and does not decide for the user which one is right.
+- **No repeated lookups within one question**: once a transaction has been looked up, the agent reuses that result.
+- **At most 5 rounds**: this prevents endless tool calls. When the limit is reached, the agent tells the user it could not finish this time and suggests trying again later or contacting a human agent. That message is also saved in the conversation history, so the record matches what the user saw.
+- **No planning, on purpose**: the agent does not ask the model to write a full plan first. On each round it only picks the next step from the two lookup tools, sees the result, then decides what to do next. Which tools are available, whether parameters are valid and how many rounds it may run are all controlled by the program. There are three reasons. With only two tools and few steps, a plan is unnecessary. A plan is generated by the model at run time, so developers cannot predict it, and in banking mistakes are costly, so every step must be visible and traceable. And the agent can only read, not write; when write actions such as transfers are added later, they should also need human confirmation rather than being left to the model's own plan.
 
-- **第二版修好了要修的 4 条，却开始编造币种、多说话**。银行场景里说错比少说一句更危险，所以第二版不能替换第一版。每次改动都重跑全部 40 条，检查以前通过的有没有变差。
-- **三版通过数几乎一样，里面的问题却完全不同**，所以不能只看总数，要逐条看回答。
-- **测试没通过，不一定是 agent 错了**：有 3 条是测试脚本写得太死，改的是测试，不是 agent。
-- 第三版每个问题的费用比第一版高约 30%，换来该给下一步时都给了。
+### Versions 2 and 3: change one sentence of the prompt at a time
 
-### 还没解决的
+Version 1 passed 36 of 40 tests. The 4 failures were all the same problem: when the user had an issue, the agent should have given a next step but only asked "Let me know if you need anything". The fault was in choosing the next step.
 
-- **安全提醒不稳定**：用户把验证码发过来时（第 35 条），两次运行一次提醒了、一次没提醒。
-- **编造只靠提示词挡**：币种这类编造，更稳的办法是在回复发给用户前，用程序检查一遍。这一步还没做。
-- **网络超时**：超时后现在只是报错，上线前要设计好超时后告诉用户什么、要不要自动重试。
+Each version changed only one sentence in the system prompt and left everything else alone, so any change in results could be traced to that sentence.
 
-## 测试
+- **Version 2** added: when the user has a problem, give the next step proactively; relay the bank's guidance if there is any, otherwise suggest contacting support.
+- **Version 3** also added: write amounts as numbers only, without a currency; when relaying guidance, add nothing that is not in the original.
 
-一共 40 条，每条的期望动作和通过标准见 [`tests/cases.md`](tests/cases.md)。
+|                                                | Version 1 | Version 2 | Version 3 |
+| ---------------------------------------------- | --------- | --------- | --------- |
+| Should give a next step but only asks the user | 4         | 0         | 0         |
+| Made-up currency                               | 0         | 4         | 0         |
+| Said things not in the source                  | 0         | 2         | 0         |
+| Passed by the script                           | 36        | 35        | 36        |
+| Network timeout, did not run                   | 0         | 1         | 3         |
 
-- `npm test`：跑全部 40 条。1–10 和 16–40 会调用 Claude；结果存进 `tests/last-run.md`
-- `npm run test:tickets`：只跑 11–15（拒绝、重复提交、越权、超时、未确认），不调用 Claude
+- **Version 2 fixed the 4 target cases but started making up currencies and saying too much.** In banking, saying something wrong is more dangerous than leaving something out, so version 2 could not replace version 1. Every change re-runs all 40 tests to check that nothing that passed before has got worse.
+- **The three versions pass almost the same number of tests, but the problems inside are completely different**, so the total alone is not enough; each answer has to be read.
+- **A failed test does not always mean the agent is wrong**: 3 tests were scripted too strictly, and the fix was to the tests, not the agent.
+- Version 3 costs about 30% more per question than version 1, and in return it always gives a next step when it should.
 
-三版的完整回答存在 `tests/v1-run.md`、`tests/v2-run.md`、`tests/v3-run.md`。程序查不出所有问题，比如多说了一句话，所以每次还要人看一遍回答。
+### Not solved yet
+
+- **The safety reminder is unreliable**: when the user sends a verification code (test 35), one of two runs reminded them not to share it and the other did not.
+- **Made-up details are only held back by the prompt**: for things like an invented currency, a more reliable fix is to check the reply with code before it reaches the user. That is not built yet.
+- **Network timeouts**: a timeout currently just reports an error. Before launch, it needs a design for what to tell the user and whether to retry automatically.
+
+## Tests
+
+There are 40 test cases; see [`tests/cases.md`](tests/cases.md) for each one's expected action and pass criteria.
+
+- `npm test`: runs all 40. Tests 1–10 and 16–40 call Claude; results are saved to `tests/last-run.md`
+- `npm run test:tickets`: runs only 11–15 (reject, duplicate submit, unauthorised request, timeout, unconfirmed) without calling Claude
+
+The full answers from all three versions are in `tests/v1-run.md`, `tests/v2-run.md` and `tests/v3-run.md`. The script cannot catch every problem, such as one extra sentence, so a person still reads the answers each time.
