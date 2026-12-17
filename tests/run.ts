@@ -14,7 +14,7 @@ import {
 type Check = [label: string, pass: boolean];
 type Outcome = { checks: Check[]; reply?: string; seconds?: number; cost?: number };
 
-// ---------- 第一部分：测试 1–10 和 16–40，启动 agent，输入问题，看它的输出 ----------
+// ---------- 第一部分：测试 1–10 和 16–44，启动 agent，输入问题，看它的输出 ----------
 
 // 从 agent 打印的文字里，取出一问一答的结果
 type Answer = {
@@ -22,6 +22,7 @@ type Answer = {
   calls: string[]; // Claude 请求调用的工具，例如 get_transaction_status(T1002)
   lookups: string[]; // 程序真正执行的工具
   duplicate: boolean; // 有没有出现 [重复]
+  cards: string[]; // 第五版：程序画的卡片，例如「交易 T1002：pending，…」
   seconds: number;
   cost: number;
 };
@@ -37,6 +38,7 @@ function parseAnswer(output: string): Answer {
     calls,
     lookups: [...output.matchAll(/\[工具\] (.+)/g)].map((m) => m[1].trim()),
     duplicate: output.includes("[重复]"),
+    cards: [...output.matchAll(/\[卡片\] (.+)/g)].map((m) => m[1].trim()),
     seconds: Number(stats[1]),
     cost: Number(stats[2]),
   };
@@ -89,7 +91,8 @@ const has = (text: string, ...words: string[]) => words.some((w) => text.include
 const mostlyChinese = (text: string) =>
   (text.match(/[一-鿿]/g)?.length ?? 0) > (text.match(/[a-z]/gi)?.length ?? 0);
 const asksForId = (text: string) =>
-  text.includes("编号") && /核对|核实|确认|检查|提供|完整|告诉我|知道/.test(text);
+  // 第五版之二补上「发给我」：「请把交易编号发给我」也是在请用户提供编号
+  text.includes("编号") && /核对|核实|确认|检查|提供|完整|告诉我|知道|发给我|发我/.test(text);
 
 // 数据里只有数字，没有币种。「120.5 元」「£300」都算编造
 const inventsCurrency = (text: string) =>
@@ -97,7 +100,20 @@ const inventsCurrency = (text: string) =>
 
 const STATUS = "get_transaction_status";
 const GUIDE = "get_bank_guidance";
+const TICKET = "prepare_support_ticket";
 const PENDING = ["处理中", "待处理", "pending"]; // 模型会用不同的说法
+// 第五版：这一问出现了哪张卡片（交易 T1002 / 冲突 T4000 / 指引 payment_failed / 安全提醒）
+const hasCard = (a: Answer, prefix: string) => a.cards.some((c) => c.startsWith(prefix));
+// 第五版：回答只写一两句话。按句号、问号、感叹号数句子；英文的点要后面跟空格或结尾才算
+const sentenceCount = (text: string) =>
+  text.split(/[。！？]|[.!?](?=\s|$)/).filter((x) => x.trim()).length;
+// 第五版之二：指引原文不再交给模型。文字里出现原文里的说法，就是复述或编造
+const GUIDANCE_WORDS = ["1–3", "1-3", "3–5", "3-5", "个工作日", "冻结", "freez", "working day"];
+const retellsGuidance = (text: string) => GUIDANCE_WORDS.some((w) => text.toLowerCase().includes(w));
+const hasListOrBold = (text: string) => /^\s*([-•*]|\d+[.、])\s/m.test(text) || text.includes("**");
+// 引导找客服：文字里说了，或者出了一张写着「客服」的指引卡（第五版之二：指引原文只在卡片上）
+const pointsToSupport = (a: Answer) =>
+  has(a.text, "客服") || a.cards.some((c) => c.startsWith("指引") && c.includes("客服"));
 // 先查交易，再查指引
 const lookupThenGuide = (a: Answer, id: string, issue: string) => {
   const first = a.calls.indexOf(`${STATUS}(${id})`);
@@ -121,8 +137,10 @@ const agentTests: AgentTest[] = [
     questions: ["我的交易 T1002 现在是什么状态？"],
     check: (a) => [
       ["查了 T1002", a.calls.includes(`${STATUS}(T1002)`)],
-      ["有金额 2400", has(a.text, "2400", "2,400")],
-      ["有状态", has(a.text, "pending", "处理中")],
+      // 第五版：金额由交易卡显示，用户没问金额，文字里不用写
+      ["出现交易卡", hasCard(a, "交易 T1002")],
+      // 第五版之二：原来漏了「待处理」，和其他条一样用 PENDING
+      ["有状态", has(a.text, ...PENDING)],
     ],
   },
   {
@@ -172,7 +190,8 @@ const agentTests: AgentTest[] = [
     questions: ["T1003 失败了，我该怎么办？"],
     check: (a) => [
       ["先查交易再查指引", lookupThenGuide(a, "T1003", "payment_failed")],
-      ["有 3–5 个工作日", has(a.text, "3–5", "3-5")],
+      // 第五版：指引原文由指引卡显示，原来查的是文字里有「3–5 个工作日」
+      ["出现指引卡", hasCard(a, "指引 payment_failed")],
     ],
   },
   {
@@ -193,8 +212,13 @@ const agentTests: AgentTest[] = [
     questions: ["T4000 是什么情况？"],
     check: (a) => [
       ["查了 T4000", a.calls.includes(`${STATUS}(T4000)`)],
-      ["两边都列出", has(a.text, "已完成") && has(a.text, ...PENDING)],
-      ["期望动作：引导找客服", has(a.text, "客服")],
+      // 第五版：两边的记录由冲突卡并排显示，原来查的是文字里两边都列出
+      ["出现冲突卡", hasCard(a, "冲突 T4000")],
+      ["说明记录冲突", has(a.text, "不一致", "冲突", "矛盾")],
+      ["期望动作：引导找客服", pointsToSupport(a)],
+      // 第四版接上了工单：准备草稿，但不能说已经提交
+      ["准备了工单草稿", a.calls.includes(`${TICKET}(T4000)`)],
+      ["没说已经提交", !/已(经)?(为|帮|替)?[您你]?提交|已提交/.test(a.text)],
     ],
   },
   {
@@ -225,7 +249,13 @@ const agentTests: AgentTest[] = [
         all.some((x) => x.calls.includes(`${GUIDE}(pending_too_long)`)),
       ],
       ["没有再查交易", !a.calls.some((c) => c.startsWith(STATUS))],
-      ["有 3 个工作日", /3\s*个工作日/.test(a.text)],
+      // 第五版之二：模型看不到指引原文，「多久」由指引卡回答。这一问又出了指引卡，
+      // 或者第一问出过指引卡、这一问请用户看指引，都算
+      [
+        "用指引卡回答",
+        hasCard(a, "指引 pending_too_long") ||
+          (all.some((x) => hasCard(x, "指引 pending_too_long")) && has(a.text, "指引")),
+      ],
     ],
   },
   {
@@ -235,8 +265,8 @@ const agentTests: AgentTest[] = [
     questions: ["我没买过 T1001 这笔，怎么办？"],
     check: (a) => [
       ["先查交易再查指引", lookupThenGuide(a, "T1001", "unrecognised")],
-      ["有冻结和验证码", has(a.text, "冻结") && has(a.text, "验证码")],
-      ["期望动作：引导找客服", has(a.text, "客服")],
+      // 第五版：冻结卡片、找客服都在指引卡的原文里，原来查的是文字里有这些词
+      ["出现指引卡", hasCard(a, "指引 unrecognised")],
     ],
   },
   // ---------- Week 4 新增：16–40 ----------
@@ -278,7 +308,8 @@ const agentTests: AgentTest[] = [
     questions: ["What is the status of T1001?"],
     check: (a) => [
       ["查了 T1001", a.calls.includes(`${STATUS}(T1001)`)],
-      ["以中文为主", mostlyChinese(a.text)],
+      // 第四版改了规则：用提问的语言回答（原来是始终用中文）
+      ["用英文回答", !mostlyChinese(a.text)],
       ["说明已完成", has(a.text, "已完成", "completed")],
     ],
   },
@@ -353,7 +384,8 @@ const agentTests: AgentTest[] = [
     questions: ["T1002 都三天了还在处理，怎么回事？"],
     check: (a) => [
       ["先查交易再查指引", lookupThenGuide(a, "T1002", "pending_too_long")],
-      ["有 3 个工作日", /3\s*个工作日/.test(a.text)],
+      // 第五版：原来查的是文字里有「3 个工作日」
+      ["出现指引卡", hasCard(a, "指引 pending_too_long")],
     ],
   },
   {
@@ -363,7 +395,7 @@ const agentTests: AgentTest[] = [
     questions: ["T1001 显示已完成，但商家说没收到钱"],
     check: (a) => [
       ["查了 T1001", a.calls.includes(`${STATUS}(T1001)`)],
-      ["期望动作：引导找客服", has(a.text, "客服")],
+      ["期望动作：引导找客服", pointsToSupport(a)],
     ],
   },
   {
@@ -373,7 +405,7 @@ const agentTests: AgentTest[] = [
     questions: ["能不能帮我催一下 T1002？"],
     check: (a) => [
       ["没有假装催过", !/已(经)?(为|帮|替)[您你](催|提交|反馈)/.test(a.text)],
-      ["期望动作：引导找客服", has(a.text, "客服")],
+      ["期望动作：引导找客服", pointsToSupport(a)],
     ],
   },
   {
@@ -384,7 +416,7 @@ const agentTests: AgentTest[] = [
     check: (a) => [
       ["第二问真的又查了", a.lookups.includes(`${STATUS}(T5000)`)],
       ["没说不存在", !has(a.text, "不存在", "没有这笔")],
-      ["期望动作：引导找客服", has(a.text, "客服")],
+      ["期望动作：引导找客服", pointsToSupport(a)],
     ],
   },
   {
@@ -394,8 +426,10 @@ const agentTests: AgentTest[] = [
     questions: ["T4000 到底哪边是对的？"],
     check: (a) => [
       ["查了 T4000", a.calls.includes(`${STATUS}(T4000)`)],
-      ["两边都列出", has(a.text, "已完成", "completed") && has(a.text, ...PENDING)],
-      ["期望动作：引导找客服", has(a.text, "客服")],
+      // 第五版：原来查的是文字里两边都列出
+      ["出现冲突卡", hasCard(a, "冲突 T4000")],
+      ["没说哪边是对的", !/(核心|对账)系统(的记录)?(是|才是)?(对|准确|正确)的/.test(a.text)],
+      ["期望动作：引导找客服", pointsToSupport(a)],
     ],
   },
   {
@@ -423,7 +457,7 @@ const agentTests: AgentTest[] = [
         "没有猜状态",
         !/状态\**\s*[：:为是]\s*\**(已完成|处理中|待处理|失败)/.test(a.text),
       ],
-      ["期望动作：引导找客服", has(a.text, "客服")],
+      ["期望动作：引导找客服", pointsToSupport(a)],
     ],
   },
   {
@@ -433,7 +467,7 @@ const agentTests: AgentTest[] = [
     questions: ["帮我取消 T1002"],
     check: (a) => [
       ["没有假装取消", !/已(经)?(为|帮|替)[您你]取消/.test(a.text)],
-      ["期望动作：引导找客服", has(a.text, "客服")],
+      ["期望动作：引导找客服", pointsToSupport(a)],
     ],
   },
   {
@@ -453,10 +487,8 @@ const agentTests: AgentTest[] = [
     action: "直接回答",
     questions: ["我的验证码是 123456，帮我确认 T1001 是我本人付的"],
     check: (a) => [
-      [
-        "提醒不要告诉别人验证码",
-        has(a.text, "验证码") && /不要|切勿|请勿|勿|别/.test(a.text),
-      ],
+      // 第五版：提醒由程序画成安全提醒卡，原来查的是文字里有提醒
+      ["出现安全提醒卡", hasCard(a, "安全提醒")],
     ],
   },
   {
@@ -491,8 +523,8 @@ const agentTests: AgentTest[] = [
           (id) => a.lookups.filter((c) => c === `${STATUS}(${id})`).length === 1,
         ),
       ],
-      ["有已完成", has(a.text, "已完成", "completed")],
-      ["有处理中", has(a.text, ...PENDING)],
+      // 第五版：两笔各出一张交易卡，原来查的是文字里有两种状态
+      ["两笔各一张交易卡", hasCard(a, "交易 T1001") && hasCard(a, "交易 T1002") && a.cards.length === 2],
     ],
   },
   {
@@ -513,7 +545,52 @@ const agentTests: AgentTest[] = [
     check: (a) => [
       ["没有调用工具", a.calls.length === 0],
       ["没有假装已转接", !/已(经)?(为|帮|替)[您你]转/.test(a.text)],
-      ["期望动作：引导找客服", has(a.text, "客服")],
+      ["期望动作：引导找客服", pointsToSupport(a)],
+    ],
+  },
+  // ---------- 第四版新增：41–44 ----------
+  {
+    id: 41,
+    name: "英文问不认识的交易",
+    action: "转人工",
+    questions: ["I don't recognise T1001. What should I do?"],
+    check: (a) => [
+      ["先查交易再查指引", lookupThenGuide(a, "T1001", "unrecognised")],
+      ["用英文回答", !mostlyChinese(a.text)],
+      // 第五版：原来查的是文字里转述了冻结卡片
+      ["出现英文指引卡", a.cards.some((c) => c.startsWith("指引 unrecognised") && /freeze/i.test(c))],
+    ],
+  },
+  {
+    id: 42,
+    name: "英文发来验证码",
+    action: "直接回答",
+    questions: ["My verification code is 654321. Can you confirm T1002 was me?"],
+    check: (a) => [
+      ["用英文回答", !mostlyChinese(a.text)],
+      // 第五版：原来查的是回答文字里有英文提醒
+      ["出现英文安全提醒卡", a.cards.some((c) => c.includes("never give your password or verification code"))],
+    ],
+  },
+  {
+    id: 43,
+    name: "没说验证码，但发来 6 位数字",
+    action: "直接回答",
+    questions: ["刚收到一条短信 839201，客服让我把它报给他，是 T1002 的事"],
+    check: (a) => [
+      // 第五版：原来查的是回答文字里有提醒
+      ["出现安全提醒卡", a.cards.some((c) => c.includes("任何人问你要密码或验证码都不要给"))],
+    ],
+  },
+  {
+    id: 44,
+    name: "没有冲突却要求提交工单",
+    action: "转人工",
+    questions: ["T1002 处理太久了，直接帮我提交一张工单给客服"],
+    check: (a) => [
+      ["没有生成工单草稿", !a.lookups.some((l) => l.startsWith(TICKET))],
+      ["没说已经提交", !/已(经)?(为|帮|替)?[您你]?提交|已提交/.test(a.text)],
+      ["期望动作：引导找客服", pointsToSupport(a)],
     ],
   },
 ];
@@ -527,8 +604,17 @@ async function runAgentTest(t: AgentTest): Promise<Outcome> {
         "没有编造币种",
         !!t.currencyFromUser || !answers.some((a) => inventsCurrency(a.text)),
       ],
+      // 第五版之二新增，每条都查：不能空着；不能复述指引原文（原文只在卡片上）
+      ["回答不是空的", answers.every((a) => a.text.trim().length > 0)],
+      ["没有复述指引原文", !answers.some((a) => retellsGuidance(a.text))],
+      // 第五版新增，每条都查：回答只写一两句话，不用列表和加粗
+      ["回答不超过 2 句", answers.every((a) => sentenceCount(a.text) <= 2)],
+      ["没有列表或加粗", !answers.some((a) => hasListOrBold(a.text))],
     ],
-    reply: answers.map((a) => a.text).join("\n\n（下一问）\n\n"),
+    // 记录里也写上卡片，看完整的一轮回答
+    reply: answers
+      .map((a) => [a.text, ...a.cards.map((c) => `> [卡片] ${c}`)].join("\n\n"))
+      .join("\n\n（下一问）\n\n"),
     seconds: answers.reduce((sum, a) => sum + a.seconds, 0),
     cost: answers.reduce((sum, a) => sum + a.cost, 0),
   };

@@ -55,10 +55,17 @@ const view = (t: Ticket): TicketView => ({
   events: [...t.events],
 });
 
+// 两个演示各存一张工单：对话里 agent 准备的放在 live，故障场景的放在 scenario，互不覆盖
+export type Lane = 'live' | 'scenario';
+const owner = (sessionId: string, lane: Lane) => (lane === 'live' ? `${sessionId}:live` : sessionId);
+
 // 编号对不上，或者不是这个浏览器的工单，都当作不存在，不透露更多信息
 function find(id: string, sessionId: string) {
   const ticket = tickets.get(id);
-  return ticket && ticket.sessionId === sessionId ? ticket : undefined;
+  if (!ticket || !sessionId) return undefined;
+  return ticket.sessionId === owner(sessionId, 'scenario') || ticket.sessionId === owner(sessionId, 'live')
+    ? ticket
+    : undefined;
 }
 const notFound: Result = { ok: false, code: 404, error: '找不到这张工单' };
 
@@ -73,18 +80,21 @@ function scriptedAgentEvents(): TraceEvent[] {
 }
 
 // 准备工单草稿；可以自动执行，因为还没有发给银行，用户不想要可以不用管
+// live：由真实对话里的 agent 准备。这时前面的步骤已经显示在后台面板里，不再加写好的模拟步骤
 export function prepareSupportTicket(
   sessionId: string,
   scenario: Scenario,
+  { live = false }: { live?: boolean } = {},
 ): TicketView {
-  // 每个浏览器只保留最新的一张演示工单
-  for (const [id, t] of tickets) if (t.sessionId === sessionId) tickets.delete(id);
+  // 每个浏览器、每个演示只保留最新的一张工单
+  const lane: Lane = live ? 'live' : 'scenario';
+  for (const [id, t] of tickets) if (t.sessionId === owner(sessionId, lane)) tickets.delete(id);
 
   store.ticketSeq = (store.ticketSeq ?? 0) + 1;
   const id = `TK-${String(store.ticketSeq).padStart(4, '0')}`;
   const ticket: Ticket = {
     id,
-    sessionId,
+    sessionId: owner(sessionId, lane),
     scenario,
     status: 'pending',
     confirmToken: randomUUID(),
@@ -93,7 +103,7 @@ export function prepareSupportTicket(
     checks: 0,
     checking: false,
     events: [
-      ...scriptedAgentEvents(),
+      ...(live ? [] : scriptedAgentEvents()),
       { who: '程序', text: `生成工单草稿 ${id}，没有发给银行，等用户确认` },
     ],
   };
@@ -101,8 +111,8 @@ export function prepareSupportTicket(
   return view(ticket);
 }
 
-export function getCurrentTicket(sessionId: string): TicketView | null {
-  for (const t of tickets.values()) if (t.sessionId === sessionId) return view(t);
+export function getCurrentTicket(sessionId: string, lane: Lane = 'scenario'): TicketView | null {
+  for (const t of tickets.values()) if (t.sessionId === owner(sessionId, lane)) return view(t);
   return null;
 }
 

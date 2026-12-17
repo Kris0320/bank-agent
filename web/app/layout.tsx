@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: '模拟银行客服 · 工单确认',
+  title: '模拟银行客服 agent · 在线演示',
   description: '个人练习项目，全部使用模拟数据。',
 };
 

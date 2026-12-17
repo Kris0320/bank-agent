@@ -3,7 +3,7 @@ import type { Action, Status, TicketView } from '@/lib/tickets';
 const BLUE = '#3a6fb8';
 const BLUE_INK = '#234880';
 
-type Icon = 'ask' | 'minus' | 'cross' | 'clock' | 'check';
+export type Icon = 'ask' | 'minus' | 'cross' | 'clock' | 'check' | 'warn';
 type Button = { label: string; primary?: boolean; do: Action | 'support' };
 type Copy = {
   icon: Icon;
@@ -69,7 +69,7 @@ const COPY: Record<Status, Copy> = {
   },
 };
 
-const DISC: Record<Icon, { color: string; path: React.ReactNode }> = {
+export const DISC: Record<Icon, { color: string; path: React.ReactNode }> = {
   ask: {
     color: BLUE,
     path: (
@@ -83,50 +83,126 @@ const DISC: Record<Icon, { color: string; path: React.ReactNode }> = {
   cross: { color: '#D04B3A', path: <path d="M7 7l6 6M13 7l-6 6" /> },
   clock: { color: '#E8833A', path: <path d="M10 5.5V10l3 1.8" /> },
   check: { color: '#3FA66A', path: <path d="M6 10.4l2.7 2.7L14 7.6" /> },
+  warn: {
+    color: '#E8833A',
+    path: (
+      <>
+        <path d="M10 5.5v5" />
+        <path d="M10 14v.01" />
+      </>
+    ),
+  },
 };
 
+// 按过的按钮换成过去式（AI 小招规则：完成态不能再点，带勾，写过去式）
+const DONE_LABEL: Record<string, string> = {
+  confirm: '已确认提交',
+  retry: '已重新提交',
+  reject: '已选择不提交',
+  reopen: '已重新查看',
+};
+
+function CheckGlyph() {
+  return (
+    <svg aria-hidden viewBox="0 0 14 14" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M2.5 7.5l3 3 6-6" />
+    </svg>
+  );
+}
+
+export type ButtonSpec = { label: string; primary?: boolean; do: Action | 'support' };
+
+// 卡片底部的按钮。chosen：这张卡已经按过哪个按钮，按过就整张锁住
+export function ActionButtons({
+  buttons,
+  mobile,
+  chosen,
+  superseded = false,
+  onPress,
+}: {
+  buttons: ButtonSpec[];
+  mobile: boolean;
+  chosen?: Action;
+  superseded?: boolean; // 下面已经有新卡了：整张锁住
+  onPress: (b: ButtonSpec) => void;
+}) {
+  // 手机上竖排，主按钮在最上；网页上横排靠右，主按钮在最右
+  const ordered = mobile ? buttons : [...buttons].reverse();
+  const locked = chosen !== undefined || superseded;
+  return (
+    <div className={`mt-3 flex gap-2 ${mobile ? 'flex-col' : 'flex-wrap justify-end'}`}>
+      {ordered.map((b) => {
+        const done = locked && b.do === chosen;
+        const doneLabel = done ? DONE_LABEL[b.label === '重新提交' ? 'retry' : (chosen as string)] : null;
+        const base = `inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-4 text-[13px] font-medium transition-colors duration-200 ease-apple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3a6fb8]/40 ${
+          mobile ? 'w-full' : 'flex-none'
+        }`;
+        if (locked)
+          return (
+            <button
+              key={b.label}
+              type="button"
+              disabled
+              className={`${base} cursor-not-allowed text-ink/30 ${
+                b.primary ? 'bg-ink/[0.06]' : 'border border-[rgba(29,29,31,0.10)] bg-white'
+              }`}
+            >
+              {done && <CheckGlyph />}
+              {doneLabel ?? b.label}
+            </button>
+          );
+        return (
+          <button
+            key={b.label}
+            type="button"
+            onClick={() => onPress(b)}
+            className={`${base} ${
+              b.primary
+                ? 'bg-[#3a6fb8] text-white hover:bg-[#2e5ea4] active:bg-[#264d87]'
+                : 'border bg-white hover:bg-[#3a6fb8]/[0.04]'
+            }`}
+            style={b.primary ? undefined : { borderColor: `${BLUE}59`, color: BLUE_INK }}
+          >
+            {b.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export const TICKET_COPY = COPY;
+
+// 工单的一张状态卡。卡片不在原地切换状态：每次状态变化，下面追加一张新卡，
+// 旧卡锁住，按过的按钮显示过去式（AI 小招规则：Append, never replace）
 export function TicketCard({
   ticket,
-  submitting,
+  status,
+  chosen,
+  superseded,
   mobile,
   onAction,
   onSupport,
 }: {
   ticket: TicketView;
-  submitting: boolean;
+  status: Status;
+  chosen?: Action;
+  superseded?: boolean;
   mobile: boolean;
   onAction: (action: Action) => void;
   onSupport: () => void;
 }) {
-  // 点下确认后马上换成「正在提交」，不等服务端返回，按钮也就不能再点
-  const status = submitting ? 'submitting' : ticket.status;
   const copy = COPY[status];
-  const disc = DISC[copy.icon];
-  // 手机上竖排，主按钮在最上；网页上横排靠右，主按钮在最右
-  const buttons = mobile ? copy.buttons : [...copy.buttons].reverse();
-
   return (
     <section
       aria-label={copy.title}
       style={{ width: mobile ? 344 : 420, maxWidth: '100%' }}
       className="rounded-2xl rounded-tl-md bg-white p-4 shadow-[0px_2px_4px_0px_rgba(83,82,117,0.06)]"
     >
-      <div className="flex gap-3" role="status">
-        <svg
-          aria-hidden
-          viewBox="0 0 20 20"
-          className="mt-0.5 h-5 w-5 flex-none rounded-full"
-          style={{ background: disc.color }}
-          fill="none"
-          stroke="#fff"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          {disc.path}
-        </svg>
+      <div className="flex gap-3">
+        <Disc icon={copy.icon} />
         <div className="min-w-0 flex-1">
-          <h3 className="text-[16px] font-semibold text-ink">{copy.title}</h3>
+          <h3 className="text-[16px] font-semibold leading-[1.3] text-ink">{copy.title}</h3>
           <p className="mt-1 text-[13px] leading-[1.5] text-ink/65">{copy.body}</p>
         </div>
       </div>
@@ -144,31 +220,35 @@ export function TicketCard({
         </dl>
       )}
 
-      {buttons.length > 0 && (
-        <div className={`mt-4 flex gap-2 ${mobile ? 'flex-col' : 'flex-wrap justify-end'}`}>
-          {buttons.map((b) => {
-            const action = b.do;
-            return (
-              <button
-                key={b.label}
-                type="button"
-                disabled={status === 'submitting'}
-                onClick={() => (action === 'support' ? onSupport() : onAction(action))}
-                className={`inline-flex h-9 items-center justify-center whitespace-nowrap rounded-lg px-4 text-[13px] font-medium transition-colors duration-200 ease-apple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3a6fb8]/40 disabled:cursor-not-allowed disabled:opacity-50 ${
-                  mobile ? 'w-full' : 'flex-none'
-                } ${
-                  b.primary
-                    ? 'bg-[#3a6fb8] text-white enabled:hover:bg-[#2e5ea4] enabled:active:bg-[#264d87]'
-                    : 'border bg-white enabled:hover:bg-[#3a6fb8]/[0.04]'
-                }`}
-                style={b.primary ? undefined : { borderColor: `${BLUE}59`, color: BLUE_INK }}
-              >
-                {b.label}
-              </button>
-            );
-          })}
-        </div>
+      {copy.buttons.length > 0 && (
+        <ActionButtons
+          buttons={copy.buttons}
+          mobile={mobile}
+          chosen={chosen}
+          superseded={superseded}
+          onPress={(b) => (b.do === 'support' ? onSupport() : onAction(b.do))}
+        />
       )}
     </section>
+  );
+}
+
+// 状态圆点：工单卡和回答卡片共用
+export function Disc({ icon }: { icon: Icon }) {
+  const disc = DISC[icon];
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 20 20"
+      className="mt-0.5 h-5 w-5 flex-none rounded-full"
+      style={{ background: disc.color }}
+      fill="none"
+      stroke="#fff"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {disc.path}
+    </svg>
   );
 }

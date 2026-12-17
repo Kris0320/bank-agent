@@ -1,3 +1,5 @@
 node_modules
 .env
 tests/rerun.md
+.env*.local
+.DS_Store
