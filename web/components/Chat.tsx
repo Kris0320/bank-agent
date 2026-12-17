@@ -61,14 +61,22 @@ export function ThinkingDots({ label }: { label: string }) {
   );
 }
 
-// 中性头像，不用任何银行或产品的标志
-function Avatar({ children }: { children: string }) {
+// 头像：用户用 AI 小招里的默认头像（卡通人像，没有任何银行标志）；
+// AI 用黑底 + 白色「AI」。原来两边都是浅蓝底加字，和用户气泡同一个颜色，分不清
+function UserAvatar() {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src="/avatar-user.png" alt="" aria-hidden width={32} height={32} className="h-8 w-8 flex-none rounded-full" />
+  );
+}
+
+function AiAvatar() {
   return (
     <span
       aria-hidden
-      className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-[#3a6fb8]/10 text-[12px] font-medium text-[#234880]"
+      className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-ink text-[11px] font-semibold tracking-[0.02em] text-white"
     >
-      {children}
+      AI
     </span>
   );
 }
@@ -79,7 +87,7 @@ export function UserTurn({ avatar, children }: { avatar: boolean; children: Reac
       <p className="max-w-[78%] whitespace-pre-wrap break-words rounded-2xl rounded-tr-md bg-[#3a6fb8]/10 px-4 py-2 text-[13px] leading-[1.5] text-ink/80">
         {children}
       </p>
-      {avatar && <Avatar>我</Avatar>}
+      {avatar && <UserAvatar />}
     </div>
   );
 }
@@ -87,7 +95,7 @@ export function UserTurn({ avatar, children }: { avatar: boolean; children: Reac
 export function BotTurn({ avatar, children }: { avatar: boolean; children: React.ReactNode }) {
   return (
     <div className="flex items-start gap-2">
-      {avatar && <Avatar>AI</Avatar>}
+      {avatar && <AiAvatar />}
       <div className="min-w-0 flex-1 space-y-2">{children}</div>
     </div>
   );
