@@ -2,7 +2,8 @@
 
 // 「权限与护栏」页：每个动作的档位、谁来保证，以及每一条对应的测试。
 // 内容来自 docs/permissions.md 和 web/lib/agent-core.ts 里真实存在的检查
-import { BOX, Lead, SectionHead, TD, TH, TestRefs } from '@/components/Report';
+import { Icons } from '@/components/Console';
+import { BOX, Lead, SectionHead, TD, TH, TestRefs, latestResult } from '@/components/Report';
 
 type Tier = 'auto' | 'confirm' | 'user' | 'none';
 
@@ -110,17 +111,39 @@ function Table({ head, children, min = 760 }: { head: string[]; children: React.
   );
 }
 
-const LINKED = new Set([...ACTIONS, ...GUARDS, ...PROMPT_ONLY].flatMap((r) => r.tests)).size;
+const LINKED_IDS = [...new Set([...ACTIONS, ...GUARDS, ...PROMPT_ONLY].flatMap((r) => r.tests))];
+const LINKED = LINKED_IDS.length;
+// 链到的测试最近一次的结果：通过几条、没通过几条（没跑成的不算进两边）
+const LINKED_PASS = LINKED_IDS.filter((id) => latestResult(id) === 'pass').length;
+const LINKED_FAIL = LINKED_IDS.filter((id) => latestResult(id) === 'fail').length;
+const RULES = GUARDS.length + PROMPT_ONLY.length;
 
 export function GuardrailsView() {
   return (
     <div className="space-y-12">
       <Lead
         stats={[
-          { label: '动作', value: `${ACTIONS.length} 个`, note: '分 4 档权限' },
-          { label: '程序里的护栏', value: `${GUARDS.length} 道`, note: '不靠模型记得，每次都执行' },
-          { label: '还只靠提示词', value: `${PROMPT_ONLY.length} 条`, note: '测试里出过问题，下一版改' },
-          { label: '链到的测试', value: `${LINKED} 条`, note: '点编号看每一版的回答' },
+          { label: '动作', value: `${ACTIONS.length} 个`, note: '分 4 档权限', icon: <Icons.layers /> },
+          { label: '程序里的护栏', value: `${GUARDS.length} 道`, note: '不靠模型记得，每次都执行', icon: <Icons.shield14 /> },
+          {
+            label: '还只靠提示词',
+            value: `${PROMPT_ONLY.length} 条`,
+            note: '测试里出过问题，下一版改',
+            icon: <Icons.message14 />,
+            // 绿：已经由程序保证的；红：还只靠提示词的
+            bar: { good: GUARDS.length / RULES, bad: PROMPT_ONLY.length / RULES },
+            status: { text: '待改成程序', tone: 'bad' },
+          },
+          {
+            label: '链到的测试',
+            value: `${LINKED} 条`,
+            note: '点编号看每一版的回答',
+            icon: <Icons.listChecks />,
+            bar: { good: LINKED_PASS / LINKED, bad: LINKED_FAIL / LINKED },
+            status: LINKED_FAIL
+              ? { text: `最近没通过 ${LINKED_FAIL} 条`, tone: 'bad' }
+              : { text: '最近全部通过', tone: 'good' },
+          },
         ]}
       >
         <p>

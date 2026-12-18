@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { CASES, GROUPS, RUNS, STATUS_LABEL, VERSIONS, type Result, type Status } from '@/lib/eval';
+import { Icons } from '@/components/Console';
 import { BOX, DOT, Lead, SectionHead, TD, TEXT, TH, money } from '@/components/Report';
 
 const LATEST = RUNS[RUNS.length - 1];
@@ -163,10 +164,17 @@ export function EvalView() {
     <div className="space-y-12">
       <Lead
         stats={[
-          { label: '固定测试用例', value: `${CASES.length} 条`, note: '每次改动都重跑全部' },
-          { label: '完整运行', value: `${RUNS.length} 次`, note: `第一版到${VERSIONS[LATEST.key].label}` },
-          { label: '最近一次通过', value: `${LATEST.pass} / ${LATEST.total}`, note: `${VERSIONS[LATEST.key].label}，脚本判定` },
-          { label: '最近一次花费', value: money(LATEST.cost), note: `整轮用时 ${LATEST.seconds} 秒` },
+          { label: '固定测试用例', value: `${CASES.length} 条`, note: '每次改动都重跑全部', icon: <Icons.listChecks /> },
+          { label: '完整运行', value: `${RUNS.length} 次`, note: `第一版到${VERSIONS[LATEST.key].label}`, icon: <Icons.repeat14 /> },
+          {
+            label: '最近一次通过',
+            value: `${LATEST.pass} / ${LATEST.total}`,
+            note: `${VERSIONS[LATEST.key].label}，脚本判定`,
+            icon: <Icons.circleCheck />,
+            bar: { good: LATEST.pass / LATEST.total, bad: (LATEST.fail + LATEST.error) / LATEST.total },
+            status: { text: `没通过 ${LATEST.fail + LATEST.error} 条`, tone: 'bad' },
+          },
+          { label: '最近一次花费', value: money(LATEST.cost), note: `整轮用时 ${LATEST.seconds} 秒`, icon: <Icons.coins /> },
         ]}
       >
         <p>用例覆盖正常查询、追问、转人工、工具出错、数据冲突和越权。</p>
