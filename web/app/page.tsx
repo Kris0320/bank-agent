@@ -15,9 +15,10 @@ const VIEWS = [
     nav: '概览',
     icon: Icons.info,
     title: '项目概览',
-    badge: '个人练习项目 · 模拟数据',
+    badge: '独立项目 · 模拟数据',
     intro: (
       <>
+        我在银行 App 的 AI 助手项目里做体验设计，定过对话卡片的样式和类型，以及什么时候要用户确认、什么时候把任务交给正式的业务系统。这个项目是那份工作的延伸：把这些规则做成真正运行的 Agent，由程序执行，用测试证明。
         <strong className="font-medium text-ink/85">这个项目练的是模型外面那一层（harness）：工具、上下文、权限和测试。</strong>
         一个查交易的银行客服 Agent：用户问一笔交易怎么了，它查记录、转述银行事先写好的指引；碰到它判断不了的，准备工单交给人。
         <strong className="font-medium text-ink/85">重点不在回答多聪明，而在边界：</strong>
@@ -93,7 +94,7 @@ const GROUP_NAMES = ['项目', '演示', '设计', '评估'] as const;
 const REPORTS: ViewKey[] = ['overview', 'guardrails', 'eval'];
 const isView = (k: string): k is ViewKey => VIEWS.some((v) => v.key === k);
 
-const NOTICE = '个人练习项目，全部使用模拟数据，和任何银行无关。请不要输入真实的卡号、密码或验证码。';
+const NOTICE = '独立项目，全部使用模拟数据，和任何银行无关。请不要输入真实的卡号、密码或验证码。';
 const REPO = 'https://github.com/Kris0320/bank-agent';
 
 export default function Page() {

@@ -10,7 +10,7 @@ The focus of this project is **how to make sure it never gets money wrong**:
 - Submitting a ticket needs the user to click "Confirm", and the server checks the confirmation token and the ticket state again. This does not rely on the prompt to keep the model in line.
 - Every change is regression-tested against the same set of 44 test cases, and every answer is read, not only the script's pass count.
 
-> This is a personal practice project. All data is simulated and has nothing to do with any real bank.
+> This is an independent project. All data is simulated and has nothing to do with any real bank.
 
 **Live demo: [bank-agent.wuqihang.com](https://bank-agent.wuqihang.com)** (in Chinese). It has five pages:
 

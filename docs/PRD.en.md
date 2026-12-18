@@ -2,7 +2,7 @@
 
 English · [中文](PRD.md)
 
-Updated: 2026-12-18 · Personal practice project; all data is simulated
+Updated: 2026-12-18 · Independent project; all data is simulated
 
 Live demo: <https://bank-agent.wuqihang.com> (calls Claude Haiku 5.5 for real; 10 questions per visitor, $0.5 total budget per day; the interface is in Chinese)
 
