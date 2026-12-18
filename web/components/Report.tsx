@@ -52,11 +52,12 @@ export function Stats({ items, twoByTwo = false }: { items: { label: string; val
 }
 
 // 报表页的开头：先是说明段落（正文色，一栏宽），下面统计数字单独占一整行、四格并排。
-// 照 Console / AI Studio 的看板：统计卡片不和文字左右并排
-export function Lead({ children, stats }: { children: React.ReactNode; stats: { label: string; value: string; note: string }[] }) {
+// 照 Console / AI Studio 的看板：统计卡片不和文字左右并排。
+// wide：说明分成两栏（各讲一件事）时占满版心，每栏仍在 40 字左右一行
+export function Lead({ children, stats, wide = false }: { children: React.ReactNode; stats: { label: string; value: string; note: string }[]; wide?: boolean }) {
   return (
     <div className="space-y-6">
-      <div className={`${MEASURE} space-y-3 text-[15px] leading-[1.8] ${T_BODY}`}>{children}</div>
+      <div className={`${wide ? '' : MEASURE} space-y-3 text-[15px] leading-[1.8] ${T_BODY}`}>{children}</div>
       <Stats items={stats} />
     </div>
   );
