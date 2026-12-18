@@ -393,7 +393,7 @@ export function ScenarioDemo() {
           {/* 工单状态图：当前状态高亮，跟着页签和按钮走 */}
           <section aria-label="工单状态" className="border-b border-ink/[0.06] px-5 pb-4 pt-3">
             <p className="mb-2 text-[12px] text-ink/65">工单状态{ticket ? ` · ${ticket.id}` : ''}</p>
-            <TicketStateMap status={ticket?.status} />
+            <TicketStateMap status={ticket?.status} ticketId={ticket?.id} />
           </section>
           <TraceTimeline groups={trace} />
         </div>
