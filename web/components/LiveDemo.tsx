@@ -60,7 +60,7 @@ function CopyButton({ text }: { text: string }) {
           setTimeout(() => setDone(false), 2000);
         });
       }}
-      className="-ml-[5px] flex h-6 w-6 flex-none items-center justify-center rounded-md text-ink/40 transition-colors duration-200 ease-apple hover:bg-ink/[0.05] hover:text-ink/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20"
+      className="-ml-[5px] flex h-6 w-6 flex-none items-center justify-center rounded-md text-ink/55 transition-colors duration-200 ease-apple hover:bg-ink/[0.05] hover:text-ink/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20"
     >
       {done ? <Icons.check /> : <Icons.copy />}
     </button>
@@ -297,7 +297,7 @@ export function LiveDemo() {
                 // my-auto：放得下时垂直居中，放不下时从顶部开始，不会把标题挤出去
                 <div className="my-auto">
                   <h3 className="text-center text-[24px] font-semibold leading-[1.4] text-ink">想查哪笔交易？</h3>
-                  <p className="mt-2 text-center text-[14px] leading-[1.7] text-ink/60">
+                  <p className="mt-2 text-center text-[14px] leading-[1.7] text-ink/70">
                     真实调用 Claude 回答。遇到两个系统记录冲突，会准备一张工单草稿，但只有你点了「确认提交」，工单才会发给银行。
                   </p>
                   <p className="mt-9 text-[16px] font-semibold text-ink">从示例开始</p>
@@ -318,10 +318,10 @@ export function LiveDemo() {
                             </span>
                             {c.q}
                           </span>
-                          <span className="mb-3 mt-1.5 line-clamp-2 text-[13px] leading-[1.7] text-ink/55">{c.desc}</span>
+                          <span className="mb-3 mt-1.5 line-clamp-2 text-[13px] leading-[1.7] text-ink/70">{c.desc}</span>
                           <span className="mt-auto flex items-center justify-between gap-3 border-t border-ink/[0.06] pt-2.5 text-[12px]">
-                            <span className="rounded bg-ink/[0.05] px-1.5 py-0.5 text-ink/60">{c.tag}</span>
-                            <span className="truncate text-ink/40">会用到：{c.uses}</span>
+                            <span className="rounded bg-ink/[0.05] px-1.5 py-0.5 text-ink/70">{c.tag}</span>
+                            <span className="truncate text-ink/65">会用到：{c.uses}</span>
                           </span>
                         </button>
                       );
@@ -373,7 +373,7 @@ export function LiveDemo() {
                       <div className="flex max-w-full items-center gap-1.5">
                         <CopyButton text={t.answer.trim().replace(/\*\*/g, '')} />
                         <span aria-hidden className="h-3 w-px bg-ink/10" />
-                        <p className="pl-1 text-[12px] tabular-nums leading-[1.6] text-ink/40">{statsText(t.stats, replay)}</p>
+                        <p className="pl-1 text-[12px] tabular-nums leading-[1.6] text-ink/65">{statsText(t.stats, replay)}</p>
                       </div>
                     )}
                   </BotTurn>
@@ -412,7 +412,7 @@ export function LiveDemo() {
                 samples={SAMPLES}
                 quota={quota}
               />
-              <p className="text-center text-[12px] leading-[1.5] text-ink/40">
+              <p className="text-center text-[12px] leading-[1.5] text-ink/65">
                 回答由 AI 生成，全部是模拟数据。请不要输入真实的卡号、密码或验证码。
               </p>
             </div>

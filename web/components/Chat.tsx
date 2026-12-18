@@ -4,7 +4,7 @@
 
 export const LABEL = 'text-[12px] tracking-[0.12em] text-ink/65';
 export const BOT_TEXT =
-  'inline-block max-w-full rounded-2xl rounded-tl-md bg-white px-4 py-2 text-[13px] leading-[1.5] text-ink/80 shadow-[0_0_0_1px_rgba(29,29,31,0.08),0px_2px_4px_0px_rgba(83,82,117,0.06)]';
+  'inline-block max-w-full rounded-2xl rounded-tl-md bg-white px-4 py-2 text-[13px] leading-[1.5] text-ink/85 shadow-[0_0_0_1px_rgba(29,29,31,0.08),0px_2px_4px_0px_rgba(83,82,117,0.06)]';
 
 // 动画样式：照搬 AI 小招的 ConversationAnimationStyles，在页面里放一次
 export function ConversationAnimationStyles() {
@@ -84,7 +84,7 @@ function AiAvatar() {
 export function UserTurn({ avatar, children }: { avatar: boolean; children: React.ReactNode }) {
   return (
     <div className="flex items-start justify-end gap-2">
-      <p className="max-w-[78%] whitespace-pre-wrap break-words rounded-2xl rounded-tr-md bg-[#3a6fb8]/10 px-4 py-2 text-[13px] leading-[1.5] text-ink/80">
+      <p className="max-w-[78%] whitespace-pre-wrap break-words rounded-2xl rounded-tr-md bg-[#3a6fb8]/10 px-4 py-2 text-[13px] leading-[1.5] text-ink/85">
         {children}
       </p>
       {avatar && <UserAvatar />}

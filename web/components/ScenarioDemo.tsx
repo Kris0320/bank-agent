@@ -229,7 +229,7 @@ export function ScenarioDemo() {
                       aria-pressed={mobile === m}
                       onClick={() => setMobile(m)}
                       className={`flex h-full items-center rounded-md px-2.5 text-[13px] transition-colors duration-200 ease-apple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20 ${
-                        mobile === m ? 'bg-white font-medium text-ink shadow-[0_0_0_1px_rgba(29,29,31,0.08)]' : 'text-ink/60 hover:text-ink'
+                        mobile === m ? 'bg-white font-medium text-ink shadow-[0_0_0_1px_rgba(29,29,31,0.08)]' : 'text-ink/70 hover:text-ink'
                       }`}
                     >
                       {m ? '手机' : '网页'}
@@ -272,7 +272,7 @@ export function ScenarioDemo() {
                   disabled={submitting}
                   onClick={() => start(s.value)}
                   className={`relative h-10 flex-none whitespace-nowrap text-[14px] transition-colors duration-200 ease-apple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink/20 disabled:cursor-not-allowed ${
-                    on ? 'font-medium text-ink' : 'text-ink/55 hover:text-ink'
+                    on ? 'font-medium text-ink' : 'text-ink/70 hover:text-ink'
                   }`}
                 >
                   {s.tab}
@@ -343,7 +343,7 @@ export function ScenarioDemo() {
         {/* 操作栏：放在调试台输入框的位置。对话是写好的，用户的动作由这里的按钮代替 */}
         <div className="flex-none px-4 pb-4 pt-2 md:px-6">
           <div className="mx-auto max-w-[840px] rounded-2xl bg-white px-4 pb-3 pt-3 shadow-[0_0_0_1px_rgba(29,29,31,0.1),0_2px_6px_rgba(29,29,31,0.04)]">
-            <p role="status" className={`text-[13px] leading-[1.6] ${note ? 'text-[#234880]' : 'text-ink/45'}`}>
+            <p role="status" className={`text-[13px] leading-[1.6] ${note ? 'text-[#234880]' : 'text-ink/65'}`}>
               {note || '对话是写好的，不能打字。用下面的操作代替用户，看程序怎么处理。'}
             </p>
             <div role="group" aria-label="试一个操作" className="mt-2.5 flex flex-wrap gap-2">
@@ -385,7 +385,7 @@ export function ScenarioDemo() {
             <Icons.close />
           </button>
         </div>
-        <p className="flex-none border-b border-ink/[0.06] px-5 pb-3 text-[12.5px] leading-[1.7] text-ink/55">
+        <p className="flex-none border-b border-ink/[0.06] px-5 pb-3 text-[12.5px] leading-[1.7] text-ink/70">
           用户只看到对话；这里是同一时间程序、Claude 和银行之间发生的事。
         </p>
         <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">

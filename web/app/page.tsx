@@ -122,7 +122,7 @@ export default function Page() {
           <div className="flex gap-1 overflow-x-auto lg:block lg:space-y-5">
             {GROUP_NAMES.map((g) => (
               <div key={g} className="contents lg:block">
-                <p className="hidden px-3 pb-1 text-[12px] text-ink/45 lg:block">{g}</p>
+                <p className="hidden px-3 pb-1 text-[12px] text-ink/65 lg:block">{g}</p>
                 <ul className="contents lg:block lg:space-y-0.5">
                   {VIEWS.filter((v) => v.group === g).map((v) => {
                     const on = v.key === view;
@@ -152,7 +152,7 @@ export default function Page() {
         </nav>
         {/* 菜单底部：说明 + GitHub（照 AI Studio 把账号、设置这类放在左下角） */}
         <div className="hidden space-y-3 px-5 pb-5 lg:block">
-          <p className="text-[12px] leading-[1.7] text-ink/45">{NOTICE}</p>
+          <p className="text-[12px] leading-[1.7] text-ink/65">{NOTICE}</p>
           <a
             href={REPO}
             target="_blank"
@@ -199,7 +199,7 @@ export default function Page() {
                   ) : undefined
                 }
               />
-              <p className="mt-2 text-[12px] leading-[1.6] text-ink/50 lg:hidden">{NOTICE}</p>
+              <p className="mt-2 text-[12px] leading-[1.6] text-ink/65 lg:hidden">{NOTICE}</p>
               <div className="mt-8">
                 {view === 'overview' && <OverviewView />}
                 {view === 'guardrails' && <GuardrailsView />}

@@ -134,7 +134,7 @@ export function Composer({
           </span>
         </div>
         <div className="flex flex-none items-center gap-3">
-          <span className="text-[12px] tabular-nums text-ink/45">{quota}</span>
+          <span className="text-[12px] tabular-nums text-ink/65">{quota}</span>
           <button
             type="submit"
             disabled={!canSend}

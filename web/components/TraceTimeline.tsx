@@ -204,7 +204,7 @@ function Glyph({ kind }: { kind: Kind }) {
     <span
       style={tone}
       className={`relative z-[1] flex h-5 w-5 items-center justify-center rounded-full ${
-        tone ? '' : 'bg-white text-ink/55 shadow-[0_0_0_1px_rgba(29,29,31,0.12)]'
+        tone ? '' : 'bg-white text-ink/65 shadow-[0_0_0_1px_rgba(29,29,31,0.12)]'
       }`}
     >
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -236,7 +236,7 @@ function Step({ step }: { step: TraceStep }) {
         <p className="break-words text-[13px] leading-[1.6] text-ink/85">
           {/* 「程序加上」标签本身已经说了是程序，不再重复执行者 */}
           {step.kind !== 'guard' && (
-            <span className="mr-1.5 inline-block rounded bg-ink/[0.05] px-1.5 align-[1px] text-[11px] leading-[18px] text-ink/55">
+            <span className="mr-1.5 inline-block rounded bg-ink/[0.05] px-1.5 align-[1px] text-[11px] leading-[18px] text-ink/65">
               {step.actor}
             </span>
           )}
@@ -251,7 +251,7 @@ function Step({ step }: { step: TraceStep }) {
         </p>
         {(step.detail || step.pending) && (
           <p className="mt-0.5 break-words text-[12.5px] leading-[1.6]" style={{ color: step.failed ? RED : undefined }}>
-            <span className={step.failed ? '' : 'text-ink/50'}>{step.pending ? '等待返回…' : step.kind === 'tool' ? `返回：${step.detail}` : step.detail}</span>
+            <span className={step.failed ? '' : 'text-ink/65'}>{step.pending ? '等待返回…' : step.kind === 'tool' ? `返回：${step.detail}` : step.detail}</span>
           </p>
         )}
         {step.raw && (
@@ -260,7 +260,7 @@ function Step({ step }: { step: TraceStep }) {
               type="button"
               aria-expanded={open}
               onClick={() => setOpen((o) => !o)}
-              className="mt-1 flex items-center gap-1 rounded text-[12px] text-ink/45 hover:text-ink/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20"
+              className="mt-1 flex items-center gap-1 rounded text-[12px] text-ink/65 hover:text-ink/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20"
             >
               <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={`transition-transform duration-200 ease-apple ${open ? 'rotate-90' : ''}`}>
                 <path d="M9 6l6 6-6 6" />
@@ -283,7 +283,7 @@ function Step({ step }: { step: TraceStep }) {
 function RawBlock({ label, text }: { label: string; text: string }) {
   return (
     <div>
-      <p className="text-[11px] text-ink/45">{label}</p>
+      <p className="text-[11px] text-ink/65">{label}</p>
       <pre className="mt-0.5 max-h-48 overflow-auto whitespace-pre-wrap break-all font-mono text-[11.5px] leading-[1.55] text-ink/75">{text}</pre>
     </div>
   );
@@ -298,13 +298,13 @@ function Group({ group, index, open, onToggle }: { group: TraceGroup; index: num
         onClick={onToggle}
         className="flex w-full items-start gap-2 px-5 py-3 text-left hover:bg-ink/[0.02] focus-visible:bg-ink/[0.03] focus-visible:outline-none"
       >
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={`mt-[5px] flex-none text-ink/40 transition-transform duration-200 ease-apple ${open ? 'rotate-90' : ''}`}>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={`mt-[5px] flex-none text-ink/55 transition-transform duration-200 ease-apple ${open ? 'rotate-90' : ''}`}>
           <path d="M9 6l6 6-6 6" />
         </svg>
         <span className="min-w-0 flex-1">
-          <span className="block text-[11px] text-ink/45">第 {index + 1} 问</span>
+          <span className="block text-[11px] text-ink/65">第 {index + 1} 问</span>
           <span className="block truncate text-[13.5px] font-medium leading-[1.6] text-ink">{group.question}</span>
-          <span className="block text-[12px] tabular-nums text-ink/45">{group.stats ?? '进行中…'}</span>
+          <span className="block text-[12px] tabular-nums text-ink/65">{group.stats ?? '进行中…'}</span>
         </span>
       </button>
       {open && (
@@ -332,7 +332,7 @@ export function TraceTimeline({ groups }: { groups: TraceGroup[] }) {
           <path d="M10 12v5M10 23v5M17 9h15M17 20h11M17 31h13" />
         </svg>
         <p className="text-[14px] font-medium text-ink/80">还没有提问</p>
-        <p className="mt-1 max-w-[30ch] text-[13px] leading-[1.6] text-ink/50">
+        <p className="mt-1 max-w-[30ch] text-[13px] leading-[1.6] text-ink/70">
           问一句以后，这里会按步骤列出 Claude 调用了什么工具、程序返回了什么、拦下或加上了什么。
         </p>
       </div>
@@ -349,7 +349,7 @@ export function TraceTimeline({ groups }: { groups: TraceGroup[] }) {
 
 export function TraceLegend() {
   return (
-    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] leading-[1.7] text-ink/55">
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] leading-[1.7] text-ink/70">
       用户只看到对话；这里是同一时间程序和 Claude 之间发生的事。
       <span className="flex items-center gap-1.5">
         <Tag tone="red">拦下</Tag>

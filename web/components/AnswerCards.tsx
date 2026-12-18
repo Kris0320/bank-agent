@@ -180,7 +180,7 @@ function GuidanceBlock({ g }: { g: Guidance }) {
       >
         {splitGuidance(g.text, g.lang).map((item, i) => (
           <li key={i} className="flex gap-2">
-            <span className="flex-none text-ink/55">{i + 1}.</span>
+            <span className="flex-none text-ink/65">{i + 1}.</span>
             <span>
               {item}
               {g.lang === 'zh' ? '。' : ''}
@@ -283,7 +283,7 @@ export function ResponseCard({
             >
               {splitGuidance(g.text, g.lang).map((item, i) => (
                 <li key={i} className="flex gap-2">
-                  <span className="flex-none text-ink/55">{i + 1}.</span>
+                  <span className="flex-none text-ink/65">{i + 1}.</span>
                   <span>
                     {item}
                     {g.lang === 'zh' ? '。' : ''}
@@ -300,7 +300,7 @@ export function ResponseCard({
 
       {/* 小字：冲突卡有工单按钮时说明草稿还没提交；有指引时说明指引原文的来源 */}
       {((conflict && footer) || guidance.length > 0) && (
-        <p className="mt-3 text-[12px] leading-[1.5] text-ink/45">
+        <p className="mt-3 text-[12px] leading-[1.5] text-ink/65">
           {conflict && footer ? t.draftHint : t.guidanceNote}
         </p>
       )}
