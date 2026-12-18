@@ -18,6 +18,7 @@ const VIEWS = [
     badge: '个人练习项目 · 模拟数据',
     intro: (
       <>
+        <strong className="font-medium text-ink/85">这个项目练的是模型外面那一层（harness）：工具、上下文、权限和测试。</strong>
         一个查交易的银行客服 Agent：用户问一笔交易怎么了，它查记录、转述银行事先写好的指引；碰到它判断不了的，准备工单交给人。
         <strong className="font-medium text-ink/85">重点不在回答多聪明，而在边界：</strong>
         哪些事它自己做，哪些要用户确认，哪些交给人。表格里的 #编号 是对应的测试，点开能看每一版的回答。
