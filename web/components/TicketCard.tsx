@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react';
 import type { Action, Status, TicketView } from '@/lib/tickets';
 
 // 对话里卡片的宽度档位，所有卡片和气泡都从这里取，不另写数字：
@@ -107,11 +108,7 @@ const DONE_LABEL: Record<string, string> = {
 };
 
 function CheckGlyph() {
-  return (
-    <svg aria-hidden viewBox="0 0 14 14" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M2.5 7.5l3 3 6-6" />
-    </svg>
-  );
+  return <Check aria-hidden size={14} strokeWidth={2} />;
 }
 
 export type ButtonSpec = { label: string; primary?: boolean; do: Action | 'support' };
@@ -147,9 +144,7 @@ export function ActionButtons({
               key={b.label}
               type="button"
               disabled
-              className={`${base} cursor-not-allowed text-ink/30 ${
-                b.primary ? 'bg-ink/[0.06]' : 'border border-[rgba(29,29,31,0.10)] bg-white'
-              }`}
+              className={`${base} cursor-not-allowed text-ink/30 ${b.primary ? 'bg-ink/[0.06]' : 'border border-[rgba(29,29,31,0.10)] bg-white'}`}
             >
               {done && <CheckGlyph />}
               {doneLabel ?? b.label}
@@ -161,9 +156,7 @@ export function ActionButtons({
             type="button"
             onClick={() => onPress(b)}
             className={`${base} ${
-              b.primary
-                ? 'bg-[#3a6fb8] text-white hover:bg-[#2e5ea4] active:bg-[#264d87]'
-                : 'border bg-white hover:bg-[#3a6fb8]/[0.04]'
+              b.primary ? 'bg-[#3a6fb8] text-white hover:bg-[#2e5ea4] active:bg-[#264d87]' : 'border bg-white hover:bg-[#3a6fb8]/[0.04]'
             }`}
             style={b.primary ? undefined : { borderColor: `${BLUE}59`, color: BLUE_INK }}
           >

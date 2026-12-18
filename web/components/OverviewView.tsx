@@ -2,6 +2,7 @@
 
 // 「概览」页：30 秒看懂这个项目。内容都来自 docs/PRD.md 和 README，这里只是换成网页排版
 import { RUNS } from '@/lib/eval';
+import { Icons } from '@/components/Console';
 import { BOX, Lead, SectionHead, TD, TH, T_DESC, TestRefs } from '@/components/Report';
 
 const LATEST = RUNS[RUNS.length - 1];
@@ -158,10 +159,11 @@ export function OverviewView() {
       <Lead
         wide
         stats={[
-          { label: '工具', value: '3 个', note: '两个只读，一个只生成草稿' },
-          { label: '固定测试用例', value: '44 条', note: '每改一版就重跑全部' },
+          { label: '工具', value: '3 个', note: '两个只读，一个只生成草稿', icon: <Icons.wrench /> },
+          { label: '固定测试用例', value: '44 条', note: '每改一版就重跑全部', icon: <Icons.listChecks /> },
           {
             label: '最近一次通过',
+            icon: <Icons.circleCheck />,
             value: `${LATEST.pass} / ${LATEST.total}`,
             note: '第五版之二，脚本判定',
             bar: { good: LATEST.pass / LATEST.total, bad: (LATEST.fail + LATEST.error) / LATEST.total },
@@ -169,6 +171,7 @@ export function OverviewView() {
           },
           {
             label: '每个问题花费',
+            icon: <Icons.coins />,
             value: `$${COST_PER_Q}`,
             note: `平均每问，目标低于 $${COST_TARGET}`,
             bar: { good: COST_PER_Q / COST_TARGET },

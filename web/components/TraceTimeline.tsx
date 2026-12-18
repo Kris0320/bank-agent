@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { ChevronRight, CreditCard, Cpu, Landmark, ListTree, Repeat, ShieldPlus, ShieldX, Sparkles, User, Wrench, type LucideIcon } from 'lucide-react';
 import type { AgentEvent } from '@/lib/agent-core';
 import type { TicketView } from '@/lib/tickets';
 
@@ -158,42 +159,19 @@ const RED = '#B03A2B';
 const BLUE = '#234880';
 
 function Glyph({ kind }: { kind: Kind }) {
-  const paths: Record<Kind, React.ReactNode> = {
-    tool: <path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z" />,
-    card: (
-      <>
-        <rect x="4" y="5" width="16" height="14" rx="2" />
-        <path d="M4 10h16" />
-      </>
-    ),
-    blocked: (
-      <>
-        <path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z" />
-        <path d="M9.5 9.5l5 5M14.5 9.5l-5 5" />
-      </>
-    ),
-    guard: (
-      <>
-        <path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z" />
-        <path d="M12 9v6M9 12h6" />
-      </>
-    ),
-    answer: <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" />,
-    reuse: <path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4" />,
-    user: (
-      <>
-        <circle cx="12" cy="8" r="3.5" />
-        <path d="M5 20a7 7 0 0 1 14 0" />
-      </>
-    ),
-    bank: <path d="M4 10l8-5 8 5M6 10v8M10 10v8M14 10v8M18 10v8M4 20h16" />,
-    program: (
-      <>
-        <rect x="6" y="6" width="12" height="12" rx="2" />
-        <path d="M10 10h4v4h-4zM9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3" />
-      </>
-    ),
+  // Lucide 图标：工具、卡片、拦下、程序加上、回答、复用、用户、银行、程序
+  const icons: Record<Kind, LucideIcon> = {
+    tool: Wrench,
+    card: CreditCard,
+    blocked: ShieldX,
+    guard: ShieldPlus,
+    answer: Sparkles,
+    reuse: Repeat,
+    user: User,
+    bank: Landmark,
+    program: Cpu,
   };
+  const G = icons[kind];
   const tone =
     kind === 'blocked'
       ? { color: RED, background: 'rgba(176,58,43,0.1)' }
@@ -207,9 +185,7 @@ function Glyph({ kind }: { kind: Kind }) {
         tone ? '' : 'bg-white text-ink/65 shadow-[0_0_0_1px_rgba(29,29,31,0.12)]'
       }`}
     >
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-        {paths[kind]}
-      </svg>
+      <G size={12} strokeWidth={2} aria-hidden />
     </span>
   );
 }
@@ -262,9 +238,7 @@ function Step({ step }: { step: TraceStep }) {
               onClick={() => setOpen((o) => !o)}
               className="mt-1 flex items-center gap-1 rounded text-[12px] text-ink/65 hover:text-ink/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20"
             >
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={`transition-transform duration-200 ease-apple ${open ? 'rotate-90' : ''}`}>
-                <path d="M9 6l6 6-6 6" />
-              </svg>
+              <ChevronRight size={12} strokeWidth={2.25} aria-hidden className={`transition-transform duration-200 ease-apple ${open ? 'rotate-90' : ''}`} />
               原始数据
             </button>
             {open && (
@@ -298,9 +272,7 @@ function Group({ group, index, open, onToggle }: { group: TraceGroup; index: num
         onClick={onToggle}
         className="flex w-full items-start gap-2 px-5 py-3 text-left hover:bg-ink/[0.02] focus-visible:bg-ink/[0.03] focus-visible:outline-none"
       >
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={`mt-[5px] flex-none text-ink/55 transition-transform duration-200 ease-apple ${open ? 'rotate-90' : ''}`}>
-          <path d="M9 6l6 6-6 6" />
-        </svg>
+        <ChevronRight size={14} strokeWidth={2} aria-hidden className={`mt-[4px] flex-none text-ink/55 transition-transform duration-200 ease-apple ${open ? 'rotate-90' : ''}`} />
         <span className="min-w-0 flex-1">
           <span className="block text-[11px] text-ink/65">第 {index + 1} 问</span>
           <span className="block truncate text-[13.5px] font-medium leading-[1.6] text-ink">{group.question}</span>
@@ -325,12 +297,7 @@ export function TraceTimeline({ groups }: { groups: TraceGroup[] }) {
     return (
       <div className="flex h-full flex-col items-center justify-center px-5 text-center">
         {/* 照 Claude Console 的空状态：线条图标 + 一句标题 + 一句说明 */}
-        <svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden className="mb-3 text-ink/35">
-          <circle cx="10" cy="9" r="3" />
-          <circle cx="10" cy="20" r="3" />
-          <circle cx="10" cy="31" r="3" />
-          <path d="M10 12v5M10 23v5M17 9h15M17 20h11M17 31h13" />
-        </svg>
+        <ListTree size={40} strokeWidth={1.25} aria-hidden className="mb-3 text-ink/35" />
         <p className="text-[14px] font-medium text-ink/80">还没有提问</p>
         <p className="mt-1 max-w-[30ch] text-[13px] leading-[1.6] text-ink/70">
           问一句以后，这里会按步骤列出 Claude 调用了什么工具、程序返回了什么、拦下或加上了什么。

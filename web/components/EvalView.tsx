@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { CASES, GROUPS, RUNS, STATUS_LABEL, VERSIONS, type Result, type Status } from '@/lib/eval';
 import { BOX, DOT, Lead, SectionHead, TD, TEXT, TH, money } from '@/components/Report';
 
@@ -234,9 +235,7 @@ export function EvalView() {
               className="flex w-full items-center justify-center gap-1.5 border-t border-ink/[0.06] py-3 text-[14px] text-ink/80 transition-colors duration-200 ease-apple hover:bg-ink/[0.02] hover:text-ink focus-visible:bg-ink/[0.03] focus-visible:outline-none"
             >
               {allVersions ? '只看最近两版' : `查看全部 ${versions.length} 个版本`}
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={`transition-transform duration-200 ease-apple ${allVersions ? 'rotate-180' : ''}`}>
-                <path d="M6 9l6 6 6-6" />
-              </svg>
+              <ChevronDown size={14} strokeWidth={2} aria-hidden className={`transition-transform duration-200 ease-apple ${allVersions ? 'rotate-180' : ''}`} />
             </button>
           )}
         </div>
