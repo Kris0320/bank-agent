@@ -10,6 +10,7 @@ import type { Status } from '@/lib/tickets';
 
 const W = 80; // 节点宽
 const H = 28; // 节点高
+// 面板变宽时图最多放大到 380 宽（原始 320），字不会变得太大
 const STEP_MS = 650; // 圆点走一段的时间
 const PAUSE_MS = 180; // 到了以后停一下再走下一段
 
@@ -130,7 +131,7 @@ export function TicketStateMap({ status, ticketId }: { status?: Status; ticketId
   return (
     <svg
       viewBox="0 0 320 310"
-      className="block h-auto w-full"
+      className="mx-auto block h-auto w-full max-w-[380px]"
       role="img"
       aria-label={`工单状态图${current ? `，现在是「${NODES[current].label}」` : ''}`}
     >

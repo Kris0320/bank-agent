@@ -12,6 +12,7 @@ import {
   UserTurn,
 } from '@/components/Chat';
 import { ActionButtons, CARD_W, TICKET_COPY } from '@/components/TicketCard';
+import { PANEL_W, ResizeHandle, usePanelWidth } from '@/components/ResizeHandle';
 import { BTN_GHOST, Icons, PageHeader } from '@/components/Console';
 import { Composer } from '@/components/Composer';
 import {
@@ -91,6 +92,9 @@ export function LiveDemo() {
   const [note, setNote] = useState('');
   // 后台面板：null 表示按屏幕默认（1280 以上打开成右侧一栏，以下收起成抽屉）
   const [showTrace, setShowTrace] = useState<boolean | null>(null);
+  // 后台面板宽度：分档 + 拖动调整（ResizeHandle）
+  const panelRef = useRef<HTMLElement>(null);
+  const panel = usePanelWidth();
   useEffect(() => {
     setShowTrace((v) => v ?? window.matchMedia('(min-width: 1280px)').matches);
   }, []);
@@ -429,12 +433,15 @@ export function LiveDemo() {
           />
         )}
         <aside
+          ref={panelRef}
+          style={panel.style}
           id="trace-panel"
           aria-label="程序在做什么"
           className={`${
             showTrace === null ? 'hidden xl:flex' : showTrace ? 'flex' : 'hidden'
-          } fixed inset-y-0 right-0 z-40 w-[min(380px,90vw)] flex-col border-l border-ink/[0.08] bg-white xl:static xl:z-auto xl:w-[360px]`}
+          } fixed inset-y-0 right-0 z-40 w-[min(380px,90vw)] flex-col border-l border-ink/[0.08] bg-white xl:relative xl:z-auto ${PANEL_W}`}
         >
+          <ResizeHandle panel={panelRef} width={panel.width} setWidth={panel.setWidth} save={panel.save} />
           <div className="flex h-14 flex-none items-center justify-between pl-5 pr-3">
             <h2 className="text-[15px] font-medium">程序在做什么</h2>
             {/* 宽屏时页头的「后台面板」按钮就能开关，叉只在窄屏的抽屉里出现 */}
