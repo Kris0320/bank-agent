@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { CARD_W } from '@/components/TicketCard';
 import { TicketThread, useTicketSteps } from '@/components/TicketThread';
 import { TraceTimeline, applyTicketEvents } from '@/components/TraceTimeline';
+import { TicketStateMap } from '@/components/TicketStateMap';
 import { BOT_TEXT, BotTurn, UserTurn } from '@/components/Chat';
 import { BTN_GHOST, Icons, PageHeader } from '@/components/Console';
 import type { Scenario } from '@/lib/mock-bank';
@@ -389,6 +390,11 @@ export function ScenarioDemo() {
           用户只看到对话；这里是同一时间程序、Claude 和银行之间发生的事。
         </p>
         <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">
+          {/* 工单状态图：当前状态高亮，跟着页签和按钮走 */}
+          <section aria-label="工单状态" className="border-b border-ink/[0.06] px-5 pb-4 pt-3">
+            <p className="mb-2 text-[12px] text-ink/65">工单状态{ticket ? ` · ${ticket.id}` : ''}</p>
+            <TicketStateMap status={ticket?.status} />
+          </section>
           <TraceTimeline groups={trace} />
         </div>
       </aside>
