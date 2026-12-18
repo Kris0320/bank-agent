@@ -184,18 +184,19 @@ export function OverviewView() {
           },
         ]}
       >
-        {/* 两段各讲一件事：从哪里来、它做什么，宽屏并排，窄屏上下 */}
-        <div className="grid gap-x-10 gap-y-5 md:grid-cols-2">
-          <div>
-            <p className={`mb-1 text-[13px] ${T_META}`}>从哪里来</p>
+        {/* 两段各讲一件事：从哪里来、它做什么。和下面「关键决定」同一种格子：一个浅边框，中间一条竖线；
+            标题 15px 加粗。宽屏并排，窄屏上下 */}
+        <div className={`${BOX} grid md:grid-cols-2`}>
+          <div className="px-5 py-4">
+            <p className="mb-1.5 text-[15px] font-semibold text-ink">从哪里来</p>
             <p>
               我在银行 App 的 AI
               助手项目里做体验设计，定过对话卡片的样式和类型，以及什么时候要用户确认、什么时候把任务交给正式的业务系统。这个项目是那份工作的延伸：把这些规则做成真正运行的
               Agent，由程序执行，用测试证明。
             </p>
           </div>
-          <div>
-            <p className={`mb-1 text-[13px] ${T_META}`}>它做什么</p>
+          <div className="border-t border-ink/[0.08] px-5 py-4 md:border-l md:border-t-0">
+            <p className="mb-1.5 text-[15px] font-semibold text-ink">它做什么</p>
             <p>
               一个查交易的银行客服
               Agent：用户问一笔交易怎么了，它查记录、转述银行事先写好的指引；碰到它判断不了的，准备工单交给人。
@@ -206,9 +207,6 @@ export function OverviewView() {
             </p>
           </div>
         </div>
-        <p className={`text-[14px] ${T_DESC}`}>
-          表格里的 #编号 是对应的测试，点开能看每一版的回答。
-        </p>
       </Lead>
 
       <section>
@@ -216,6 +214,7 @@ export function OverviewView() {
           id="problems"
           title="解决哪些问题"
           desc="银行的个人客户在 App 里对一笔交易有疑问时，想马上知道钱现在的状态和自己要做什么。"
+          right={<span className={`text-[13px] ${T_DESC}`}>#编号 是对应的测试，点开能看每一版的回答</span>}
         />
         <Table head={["问题", "用户会怎么问", "Agent 怎么做", "测试"]}>
           {PROBLEMS.map((p) => (
@@ -293,7 +292,7 @@ export function OverviewView() {
                 i % 2 ? "md:border-l md:border-ink/[0.08]" : ""
               }`}
             >
-              <p className="text-[15px] font-medium text-ink">{d.title}</p>
+              <p className="text-[15px] font-semibold text-ink">{d.title}</p>
               <p className="mt-1.5 text-[14px] leading-[1.7] text-ink/80">
                 {d.body}
               </p>
