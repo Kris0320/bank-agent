@@ -31,8 +31,20 @@ export const TD = 'px-5 py-3.5 align-top';
 
 export const money = (n: number) => `$${n.toFixed(4)}`;
 
-// 统计数字排在一个容器里，用竖线隔开，不再一格一张卡
-export function Stats({ items, twoByTwo = false }: { items: { label: string; value: string; note: string }[]; twoByTwo?: boolean }) {
+// 统计数字排在一个容器里，用竖线隔开，不再一格一张卡。
+// 颜色只用来表示状态（照 Vercel、Stripe 的看板）：有好坏之分的数字才带一条比例条和一句彩色状态，
+// 绿红和测试评估页的含义一样；没有状态的数字保持中性。图标只帮助扫读，用中性灰
+export type StatItem = {
+  label: string;
+  value: string;
+  note: string;
+  icon?: React.ReactNode;
+  // 比例条：parts 依次画绿、红；合计不到 1 的部分是灰色底
+  bar?: { good: number; bad?: number };
+  status?: { text: string; tone: 'good' | 'bad' };
+};
+
+export function Stats({ items, twoByTwo = false }: { items: StatItem[]; twoByTwo?: boolean }) {
   return (
     <div className={`${BOX} grid grid-cols-2 ${twoByTwo ? '' : 'md:grid-cols-4'}`}>
       {items.map((it, i) => (
@@ -42,9 +54,26 @@ export function Stats({ items, twoByTwo = false }: { items: { label: string; val
             i === 2 && !twoByTwo ? 'md:border-l' : ''
           }`}
         >
-          <p className="text-[13px] text-ink/65">{it.label}</p>
+          <p className="flex items-center gap-1.5 text-[13px] text-ink/65">
+            {it.icon && <span className="text-ink/55">{it.icon}</span>}
+            {it.label}
+          </p>
           <p className="mt-1 text-[24px] font-semibold leading-tight tabular-nums">{it.value}</p>
-          <p className="mt-1 text-[12px] text-ink/65">{it.note}</p>
+          {it.bar && (
+            <div className="mt-2 flex h-1.5 max-w-[200px] overflow-hidden rounded-full bg-ink/[0.06]" aria-hidden>
+              <span className={DOT.pass} style={{ width: `${it.bar.good * 100}%` }} />
+              {it.bar.bad ? <span className={DOT.fail} style={{ width: `${it.bar.bad * 100}%` }} /> : null}
+            </div>
+          )}
+          <p className="mt-1.5 text-[12px] text-ink/65">
+            {it.status && (
+              <>
+                <span className={`font-medium ${it.status.tone === 'good' ? TEXT.pass : TEXT.fail}`}>{it.status.text}</span>
+                <span className="text-ink/30"> · </span>
+              </>
+            )}
+            {it.note}
+          </p>
         </div>
       ))}
     </div>
@@ -54,7 +83,7 @@ export function Stats({ items, twoByTwo = false }: { items: { label: string; val
 // 报表页的开头：先是说明段落（正文色，一栏宽），下面统计数字单独占一整行、四格并排。
 // 照 Console / AI Studio 的看板：统计卡片不和文字左右并排。
 // wide：说明分成两栏（各讲一件事）时占满版心，每栏仍在 40 字左右一行
-export function Lead({ children, stats, wide = false }: { children: React.ReactNode; stats: { label: string; value: string; note: string }[]; wide?: boolean }) {
+export function Lead({ children, stats, wide = false }: { children: React.ReactNode; stats: StatItem[]; wide?: boolean }) {
   return (
     <div className="space-y-6">
       <div className={`${wide ? '' : MEASURE} space-y-3 text-[15px] leading-[1.8] ${T_BODY}`}>{children}</div>
