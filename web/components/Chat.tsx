@@ -62,11 +62,12 @@ export function ThinkingDots({ label }: { label: string }) {
 }
 
 // 头像：用户用 AI 小招里的默认头像（卡通人像，没有任何银行标志）；
-// AI 用黑底 + 白色「AI」。原来两边都是浅蓝底加字，和用户气泡同一个颜色，分不清
+// AI 用黑底 + 白色「AI」。原来两边都是浅蓝底加字，和用户气泡同一个颜色，分不清。
+// 手机宽度（640 以下）不显示头像，宽度全部留给气泡和卡片；场景演示的「手机」样式也不带头像
 function UserAvatar() {
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src="/avatar-user.png" alt="" aria-hidden width={32} height={32} className="h-8 w-8 flex-none rounded-full" />
+    <img src="/avatar-user.png" alt="" aria-hidden width={32} height={32} className="hidden h-8 w-8 flex-none rounded-full sm:block" />
   );
 }
 
@@ -74,7 +75,7 @@ function AiAvatar() {
   return (
     <span
       aria-hidden
-      className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-ink text-[11px] font-semibold tracking-[0.02em] text-white"
+      className="hidden h-8 w-8 flex-none items-center justify-center rounded-full bg-ink sm:flex text-[11px] font-semibold tracking-[0.02em] text-white"
     >
       AI
     </span>
