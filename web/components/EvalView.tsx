@@ -137,6 +137,56 @@ function CaseDetail({ id }: { id: number }) {
 // 出过问题的用例：任何一版没通过或没跑成
 const TROUBLED = new Set(CASES.filter((c) => RUNS.some((r) => r.results[c.id] && r.results[c.id].status !== 'pass')).map((c) => c.id));
 
+// 花费和耗时：每一版一行的横向条形图。每一版用例数不同（40 或 44 条），所以按「每问平均」比较：整轮花费或用时 ÷ 用例数。
+// 照 Claude Console、Vercel 的用量页：单色条、目标线、超出目标的才标红；数字写在条的右边，鼠标停在行上看整轮数字
+const COST_TARGET = 0.001;
+function BarChart({
+  title,
+  rows,
+  max,
+  fmt,
+  target,
+}: {
+  title: string;
+  rows: { label: string; value: number; detail: string }[];
+  max: number;
+  fmt: (n: number) => string;
+  target?: { value: number; label: string };
+}) {
+  return (
+    <figure className={`${BOX} px-5 py-4`}>
+      <figcaption className="text-[15px] font-semibold text-ink">{title}</figcaption>
+      <div className="relative mt-3">
+        {target && (
+          <div aria-hidden className="pointer-events-none absolute inset-y-0 left-[96px] right-[76px]">
+            <div className="absolute inset-y-0 border-l border-dashed border-ink/40" style={{ left: `${(target.value / max) * 100}%` }}>
+              <span className="absolute -top-0.5 left-1.5 whitespace-nowrap text-[11px] text-ink/65">{target.label}</span>
+            </div>
+          </div>
+        )}
+        <ul className="pt-4">
+          {rows.map((r, i) => {
+            const over = target && r.value > target.value;
+            const last = i === rows.length - 1;
+            return (
+              <li key={r.label} title={r.detail} className="flex h-8 items-center rounded-md hover:bg-ink/[0.03]">
+                <span className="w-[96px] flex-none truncate pr-2 text-[13px] text-ink/70">{r.label}</span>
+                <span className="relative h-2 min-w-0 flex-1">
+                  <span
+                    className={`absolute inset-y-0 left-0 rounded-r ${over ? 'bg-[#B03A2B]' : last ? 'bg-ink/75' : 'bg-ink/30'}`}
+                    style={{ width: `${Math.min(r.value / max, 1) * 100}%` }}
+                  />
+                </span>
+                <span className={`w-[76px] flex-none text-right text-[13px] tabular-nums ${last ? 'font-medium text-ink' : 'text-ink/80'}`}>{fmt(r.value)}</span>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </figure>
+  );
+}
+
 export function EvalView() {
   // 地址 #eval:12 直接打开第 12 条（从「权限与护栏」「概览」跳过来）
   const [selected, setSelected] = useState(() => {
@@ -246,6 +296,37 @@ export function EvalView() {
               <ChevronDown size={14} strokeWidth={2} aria-hidden className={`transition-transform duration-200 ease-apple ${allVersions ? 'rotate-180' : ''}`} />
             </button>
           )}
+        </div>
+      </section>
+
+      <section aria-labelledby="eval-cost" className="space-y-4">
+        <SectionHead
+          id="eval-cost"
+          title="花费和耗时"
+          desc="用例数每版不同，所以按每问平均比较（整轮 ÷ 用例数）。最深的是最近一版，鼠标停在行上看整轮数字。"
+        />
+        <div className="grid gap-4 md:grid-cols-2">
+          <BarChart
+            title="每问平均花费"
+            max={COST_TARGET * 1.1}
+            fmt={(n) => `$${n.toFixed(5)}`}
+            target={{ value: COST_TARGET, label: '目标 $0.001' }}
+            rows={RUNS.map((r) => ({
+              label: VERSIONS[r.key].label,
+              value: r.cost / r.total,
+              detail: `${VERSIONS[r.key].label}：${r.total} 条用例，整轮 ${money(r.cost)}`,
+            }))}
+          />
+          <BarChart
+            title="每问平均耗时"
+            max={Math.ceil(Math.max(...RUNS.map((r) => r.seconds / r.total)) + 1)}
+            fmt={(n) => `${n.toFixed(1)} 秒`}
+            rows={RUNS.map((r) => ({
+              label: VERSIONS[r.key].label,
+              value: r.seconds / r.total,
+              detail: `${VERSIONS[r.key].label}：${r.total} 条用例，整轮 ${r.seconds} 秒`,
+            }))}
+          />
         </div>
       </section>
 
