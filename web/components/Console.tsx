@@ -1,4 +1,4 @@
-import { ArrowUp, BookOpen, Check, CircleCheck, Coins, Copy, Cpu, FileText, MonitorPlay, Globe, LayoutDashboard, List, ListChecks, Lock, MessageCircle, PanelRight, Plus, RotateCw, Search, ShieldCheck, Ticket, Wrench, X, type LucideIcon } from 'lucide-react';
+import { ArrowUp, BookOpen, Check, CircleCheck, Coins, Copy, Cpu, FileText, MonitorPlay, Globe, LayoutDashboard, List, ListChecks, Lock, MessageCircle, PanelRight, Plus, RotateCw, Search, ShieldCheck, Ticket, Split, Workflow, Wrench, X, type LucideIcon } from 'lucide-react';
 // Console 外壳共用的部件。
 // 中文排版照智谱控制台：标题用黑体加粗（不用衬线，宋体放在工具界面里像文档），
 // 正文 14px、行高 1.7，次要文字 13px 灰色。标题在左、操作在右；图标 16px 线性
@@ -85,6 +85,10 @@ export const Icons = {
   listChecks: L(ListChecks, 14),
   circleCheck: L(CircleCheck, 14),
   coins: L(Coins, 14),
+  route: L(Split, 14),
+  search14: L(Search, 14),
+  // Dify 对比：几个方块用线连起来，表示流程
+  workflow: L(Workflow),
   // GitHub 官方标志（实心），不用线性图标；颜色固定为墨黑
   github: () => (
     <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden className="flex-none text-ink" fill="currentColor">

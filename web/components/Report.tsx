@@ -1,4 +1,4 @@
-// 报表类页面（概览、权限与护栏、测试评估）共用的部件：统计条、小节标题、表格样式、测试结果的颜色
+// 报表类页面（概览、权限与护栏、测试评估、Dify 对比）共用的部件：统计条、小节标题、表格样式、测试结果的颜色
 import { RUNS, STATUS_LABEL, type Status } from '@/lib/eval';
 
 export const DOT: Record<Status, string> = {
@@ -89,6 +89,20 @@ export function Lead({ children, stats, wide = false }: { children: React.ReactN
       <div className={`${wide ? '' : MEASURE} space-y-3 text-[15px] leading-[1.8] ${T_BODY}`}>{children}</div>
       <Stats items={stats} />
     </div>
+  );
+}
+
+// 截图：照 Vercel、Anthropic 文档的做法，浅边框圆角，下面一行灰字说明；点击在新标签页打开原图。
+// narrow：竖长的截图限制宽度，不然一张图会占好几屏
+export function Figure({ src, alt, caption, width, height, narrow = false }: { src: string; alt: string; caption: string; width: number; height: number; narrow?: boolean }) {
+  return (
+    <figure className={narrow ? 'max-w-[400px]' : ''}>
+      <a href={src} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-xl border border-ink/10 bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20" title="在新标签页打开原图">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={src} alt={alt} width={width} height={height} loading="lazy" className="block h-auto w-full" />
+      </a>
+      <figcaption className="mt-2 text-[13px] leading-[1.6] text-ink/65">{caption}</figcaption>
+    </figure>
   );
 }
 

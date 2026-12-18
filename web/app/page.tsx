@@ -6,6 +6,7 @@ import { ScenarioDemo } from '@/components/ScenarioDemo';
 import { EvalView } from '@/components/EvalView';
 import { OverviewView } from '@/components/OverviewView';
 import { GuardrailsView } from '@/components/GuardrailsView';
+import { DifyView } from '@/components/DifyView';
 import { BTN_GHOST, Icons, PageHeader } from '@/components/Console';
 
 const VIEWS = [
@@ -67,12 +68,22 @@ const VIEWS = [
     doc: { label: '测试用例', href: 'https://github.com/Kris0320/bank-agent/blob/main/tests/cases.md' },
     intro: '44 条固定用例，每改一版就重跑全部。',
   },
+  {
+    key: 'dify',
+    group: '评估',
+    nav: 'Dify 对比',
+    icon: Icons.workflow,
+    title: 'Dify 对比',
+    badge: 'Dify 对话流程 · 2026-12-15',
+    doc: { label: '流程说明', href: 'https://github.com/Kris0320/bank-agent/blob/main/docs/dify/README.md' },
+    intro: '同一类问题，用 Dify 搭成流程，和代码版 Agent 比较。',
+  },
 ] as const;
 
 type ViewKey = (typeof VIEWS)[number]['key'];
 const GROUP_NAMES = ['项目', '演示', '设计', '评估'] as const;
 // 报表类页面：放在居中的版心里
-const REPORTS: ViewKey[] = ['overview', 'guardrails', 'eval'];
+const REPORTS: ViewKey[] = ['overview', 'guardrails', 'eval', 'dify'];
 const isView = (k: string): k is ViewKey => VIEWS.some((v) => v.key === k);
 
 const NOTICE = '独立项目，全部使用模拟数据，和任何银行无关。请不要输入真实的卡号、密码或验证码。';
@@ -204,6 +215,7 @@ export default function Page() {
                 {view === 'overview' && <OverviewView />}
                 {view === 'guardrails' && <GuardrailsView />}
                 {view === 'eval' && <EvalView />}
+                {view === 'dify' && <DifyView />}
               </div>
             </div>
           </div>

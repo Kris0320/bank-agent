@@ -12,13 +12,14 @@ The focus of this project is **how to make sure it never gets money wrong**:
 
 > This is an independent project. All data is simulated and has nothing to do with any real bank.
 
-**Live demo: [bank-agent.wuqihang.com](https://bank-agent.wuqihang.com)** (in Chinese). It has five pages:
+**Live demo: [bank-agent.wuqihang.com](https://bank-agent.wuqihang.com)** (in Chinese). It has six pages:
 
 - **Overview**: the problem, who it is for, what the agent does and doesn't do, when it hands over to a person, the key decisions and the known issues. Every row links to the tests that prove it.
 - **Console** ([#live](https://bank-agent.wuqihang.com/#live)): chat with the agent, which calls Claude for real (10 questions per visitor). The panel on the right shows, step by step, what the program and Claude did, what the program blocked, and what it added.
 - **Scenarios**: what happens when the bank's system fails after a ticket is sent: rejected, no response, response lost. The conversation is scripted and only the bank's response is simulated; confirming, submitting and checking tickets is the real server code.
 - **Permissions and guardrails** ([#guardrails](https://bank-agent.wuqihang.com/#guardrails)): who may do each action and what guarantees it, the checks the program runs every time, and the rules that still rely only on the prompt.
 - **Test evaluation**: the 44 test cases and all six full runs, with every answer from every version.
+- **Dify comparison** ([#dify](https://bank-agent.wuqihang.com/#dify)): the same kind of question built as a Dify workflow, with routing, retrieval fixes, vector vs full-text search, and when to use a workflow instead of an agent.
 
 ![Console: the user asks about T4000; the agent's reply is a conflict card with a ticket draft, and the right-hand panel shows the tool calls step by step](docs/console.webp)
 
