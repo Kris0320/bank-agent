@@ -37,7 +37,7 @@ const VIEWS = [
     key: 'scenarios',
     group: '演示',
     nav: '场景演示',
-    icon: Icons.branch,
+    icon: Icons.demo,
     title: '银行系统出故障时',
     intro: (
       <>

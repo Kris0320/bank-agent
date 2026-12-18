@@ -1,4 +1,4 @@
-import { ArrowUp, BookOpen, Check, CircleCheck, Coins, Copy, Cpu, FileText, GitBranch, Globe, LayoutDashboard, List, ListChecks, Lock, MessageCircle, PanelRight, Plus, RotateCw, Search, ShieldCheck, Ticket, Wrench, X, type LucideIcon } from 'lucide-react';
+import { ArrowUp, BookOpen, Check, CircleCheck, Coins, Copy, Cpu, FileText, MonitorPlay, Globe, LayoutDashboard, List, ListChecks, Lock, MessageCircle, PanelRight, Plus, RotateCw, Search, ShieldCheck, Ticket, Wrench, X, type LucideIcon } from 'lucide-react';
 // Console 外壳共用的部件。
 // 中文排版照智谱控制台：标题用黑体加粗（不用衬线，宋体放在工具界面里像文档），
 // 正文 14px、行高 1.7，次要文字 13px 灰色。标题在左、操作在右；图标 16px 线性
@@ -63,7 +63,8 @@ export const Icons = {
   // 菜单：概览、调试台、场景演示、权限与护栏、测试评估
   info: L(LayoutDashboard),
   chat: L(MessageCircle),
-  branch: L(GitBranch),
+  // 场景演示：屏幕加播放键，表示按剧本播放的演示
+  demo: L(MonitorPlay),
   shield: L(ShieldCheck),
   checks: L(ListChecks),
   copy: L(Copy, 14),

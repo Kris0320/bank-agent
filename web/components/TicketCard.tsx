@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react';
+import { Check, CircleAlert, CircleCheck, CircleMinus, CircleQuestionMark, CircleX, Clock, type LucideIcon } from 'lucide-react';
 import type { Action, Status, TicketView } from '@/lib/tickets';
 
 // 对话里卡片的宽度档位，所有卡片和气泡都从这里取，不另写数字：
@@ -74,29 +74,14 @@ const COPY: Record<Status, Copy> = {
   },
 };
 
-export const DISC: Record<Icon, { color: string; path: React.ReactNode }> = {
-  ask: {
-    color: BLUE,
-    path: (
-      <>
-        <path d="M7.9 8a2.1 2.1 0 1 1 3.1 1.9c-.7.35-1 .8-1 1.4" />
-        <path d="M10 14v.01" />
-      </>
-    ),
-  },
-  minus: { color: '#6E6E73', path: <path d="M6.5 10h7" /> },
-  cross: { color: '#D04B3A', path: <path d="M7 7l6 6M13 7l-6 6" /> },
-  clock: { color: '#E8833A', path: <path d="M10 5.5V10l3 1.8" /> },
-  check: { color: '#3FA66A', path: <path d="M6 10.4l2.7 2.7L14 7.6" /> },
-  warn: {
-    color: '#E8833A',
-    path: (
-      <>
-        <path d="M10 5.5v5" />
-        <path d="M10 14v.01" />
-      </>
-    ),
-  },
+// 状态圆点：Lucide 的圆圈图标，圆填状态色、符号白色（照原 AI 助手项目的实心圆点）
+export const DISC: Record<Icon, { color: string; glyph: LucideIcon }> = {
+  ask: { color: BLUE, glyph: CircleQuestionMark },
+  minus: { color: '#6E6E73', glyph: CircleMinus },
+  cross: { color: '#D04B3A', glyph: CircleX },
+  clock: { color: '#E8833A', glyph: Clock },
+  check: { color: '#3FA66A', glyph: CircleCheck },
+  warn: { color: '#E8833A', glyph: CircleAlert },
 };
 
 // 按过的按钮换成过去式（AI 小招规则：完成态不能再点，带勾，写过去式）
@@ -233,20 +218,15 @@ export function TicketCard({
 // 状态圆点：工单卡和回答卡片共用
 // inline：和标题放在同一行、由外层居中对齐时用，去掉为了对齐首行文字加的上边距
 export function Disc({ icon, inline = false }: { icon: Icon; inline?: boolean }) {
-  const disc = DISC[icon];
+  const { color, glyph: G } = DISC[icon];
+  // Lucide 圆圈外沿有一圈白色描边：图标放大到 27px 再按 20px 圆形裁掉，只留填色和白色符号
   return (
-    <svg
+    <span
       aria-hidden
-      viewBox="0 0 20 20"
-      className={`${inline ? '' : 'mt-0.5 '}h-5 w-5 flex-none rounded-full`}
-      style={{ background: disc.color }}
-      fill="none"
-      stroke="#fff"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
+      className={`${inline ? '' : 'mt-0.5 '}flex h-5 w-5 flex-none items-center justify-center overflow-hidden rounded-full`}
+      style={{ background: color }}
     >
-      {disc.path}
-    </svg>
+      <G size={27} fill={color} color="#fff" strokeWidth={2} className="flex-none" />
+    </span>
   );
 }
