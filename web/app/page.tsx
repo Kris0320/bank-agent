@@ -8,6 +8,7 @@ import { OverviewView } from '@/components/OverviewView';
 import { GuardrailsView } from '@/components/GuardrailsView';
 import { DifyView } from '@/components/DifyView';
 import { BTN_GHOST, Icons, PageHeader } from '@/components/Console';
+import { Logo } from '@/components/Logo';
 
 const VIEWS = [
   {
@@ -118,7 +119,10 @@ export default function Page() {
     <div className="flex h-dvh flex-col bg-white lg:flex-row">
       <aside className="flex-none bg-canvas lg:flex lg:w-[232px] lg:flex-col">
         <div className="flex h-12 items-center justify-between gap-3 px-4 lg:h-16 lg:px-5">
-          <p className="truncate text-[16px] font-semibold text-ink">模拟银行客服 Agent</p>
+          <p className="flex min-w-0 items-center gap-2.5 text-[16px] font-semibold text-ink">
+            <Logo />
+            <span className="truncate">模拟银行客服 Agent</span>
+          </p>
           <a
             href={REPO}
             target="_blank"
