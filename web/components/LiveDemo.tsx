@@ -92,6 +92,15 @@ export function LiveDemo() {
   const [note, setNote] = useState('');
   // 后台面板：null 表示按屏幕默认（1280 以上打开成右侧一栏，以下收起成抽屉）
   const [showTrace, setShowTrace] = useState<boolean | null>(null);
+  // 手机宽度（640 以下）：卡片按钮竖排、占满宽度，和场景演示的「手机」样式一样
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 640px)');
+    const on = () => setNarrow(mq.matches);
+    on();
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
   // 后台面板宽度：分档 + 拖动调整（ResizeHandle）
   const panelRef = useRef<HTMLElement>(null);
   const panel = usePanelWidth();
@@ -350,7 +359,7 @@ export function LiveDemo() {
                             t.ticketId ? (
                               <ActionButtons
                                 buttons={TICKET_COPY.pending.buttons}
-                                mobile={false}
+                                mobile={narrow}
                                 chosen={ticket?.id === t.ticketId ? steps[0]?.chosen : undefined}
                                 // 这张工单已被新的替换，或下面已经有新卡：锁住
                                 superseded={ticket?.id !== t.ticketId || steps.length > 1}
@@ -388,7 +397,7 @@ export function LiveDemo() {
                       steps={steps}
                       from={1}
                       waiting={submitting || ticket.status === 'submitting'}
-                      mobile={false}
+                      mobile={narrow}
                       avatar
                       onAction={act}
                       onSupport={() => setNote('演示里没有真实客服。真实产品会在这里打开客服入口，并带上工单编号。')}

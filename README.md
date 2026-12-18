@@ -21,6 +21,8 @@ The focus of this project is **how to make sure it never gets money wrong**:
 - **Test evaluation**: the 44 test cases and all six full runs, with every answer from every version.
 - **Dify comparison** ([#dify](https://bank-agent.wuqihang.com/#dify)): the same kind of question built as a Dify workflow, with routing, retrieval fixes, vector vs full-text search, and when to use a workflow instead of an agent.
 
+![Overview page: where the project comes from and what it does, four stats with status colors, then the problems it solves with links to tests](docs/overview.webp)
+
 ![Console: the user asks about T4000; the agent's reply is a conflict card with a ticket draft, and the right-hand panel shows the tool calls step by step](docs/console.webp)
 
 The demo video (48 seconds, recorded before the live demo): [docs/demo.mp4](docs/demo.mp4).
@@ -56,7 +58,7 @@ On each round, the program sends the whole conversation to the LLM, and the LLM 
 - **Web demo** (`web/`): Next.js, deployed on Vercel. The console streams each step of the agent to the page; tickets, confirmation tokens and the per-visitor limit are checked on the server.
 - **Scenarios page**: the conversation is scripted and does not call the model; the bank's responses are simulated, and the ticket code is the same as in the console.
 
-![Scenarios page: no response from the bank, so the program checks by ticket number before resubmitting; the right-hand panel shows each step](docs/scenarios.webp)
+![Scenarios page: no response from the bank, so the program checks by ticket number before resubmitting; the right-hand panel shows the ticket state map and each step](docs/scenarios.webp)
 
 ## How to run
 
