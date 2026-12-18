@@ -21,7 +21,7 @@ export const T_BODY = 'text-ink/85';
 export const T_DESC = 'text-ink/70';
 export const T_META = 'text-ink/65';
 
-// 正文一栏的宽度：版心 1200 减去右栏 400 和间距 24。开头段落和小节说明都用它，右边缘对齐
+// 正文一栏的宽度（每行约 50 个汉字）。开头段落和小节说明都用它，右边缘对齐
 export const MEASURE = 'max-w-[776px]';
 
 // 照 Google AI Studio 的 Rate Limit 页：数据放在浅边框的圆角容器里，表头灰字、行间细线
@@ -51,13 +51,13 @@ export function Stats({ items, twoByTwo = false }: { items: { label: string; val
   );
 }
 
-// 报表页的开头：左边是说明段落（正文色，一栏宽），右边是统计数字两行两列。
-// 照 Console 的做法，标题区只留一句话，长的说明放到这里，宽屏时和统计并排、上下对齐
+// 报表页的开头：先是说明段落（正文色，一栏宽），下面统计数字单独占一整行、四格并排。
+// 照 Console / AI Studio 的看板：统计卡片不和文字左右并排
 export function Lead({ children, stats }: { children: React.ReactNode; stats: { label: string; value: string; note: string }[] }) {
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+    <div className="space-y-6">
       <div className={`${MEASURE} space-y-3 text-[15px] leading-[1.8] ${T_BODY}`}>{children}</div>
-      <Stats items={stats} twoByTwo />
+      <Stats items={stats} />
     </div>
   );
 }
