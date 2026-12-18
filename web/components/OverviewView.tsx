@@ -2,7 +2,7 @@
 
 // 「概览」页：30 秒看懂这个项目。内容都来自 docs/PRD.md 和 README，这里只是换成网页排版
 import { RUNS } from '@/lib/eval';
-import { BOX, SectionHead, Stats, TD, TH, TestRefs } from '@/components/Report';
+import { BOX, Lead, SectionHead, TD, TH, T_DESC, TestRefs } from '@/components/Report';
 
 const LATEST = RUNS[RUNS.length - 1];
 
@@ -90,14 +90,24 @@ function Table({ head, children }: { head: string[]; children: React.ReactNode }
 export function OverviewView() {
   return (
     <div className="space-y-12">
-      <Stats
-        items={[
+      <Lead
+        stats={[
           { label: '工具', value: '3 个', note: '两个只读，一个只生成草稿' },
           { label: '固定测试用例', value: '44 条', note: '每改一版就重跑全部' },
           { label: '最近一次通过', value: `${LATEST.pass} / ${LATEST.total}`, note: '第五版之二，脚本判定' },
-          { label: '每个问题花费', value: '$0.00047', note: '第五版之二平均，目标低于 $0.001' },
+          { label: '每个问题花费', value: '$0.00047', note: '平均每问，目标低于 $0.001' },
         ]}
-      />
+      >
+        <p>
+          我在银行 App 的 AI 助手项目里做体验设计，定过对话卡片的样式和类型，以及什么时候要用户确认、什么时候把任务交给正式的业务系统。这个项目是那份工作的延伸：把这些规则做成真正运行的 Agent，由程序执行，用测试证明。
+        </p>
+        <p>
+          一个查交易的银行客服 Agent：用户问一笔交易怎么了，它查记录、转述银行事先写好的指引；碰到它判断不了的，准备工单交给人。
+          <strong className="font-medium text-ink">重点不在回答多聪明，而在边界：</strong>
+          哪些事它自己做，哪些要用户确认，哪些交给人。
+        </p>
+        <p className={`text-[14px] ${T_DESC}`}>表格里的 #编号 是对应的测试，点开能看每一版的回答。</p>
+      </Lead>
 
       <section>
         <SectionHead id="problems" title="解决哪些问题" desc="银行的个人客户在 App 里对一笔交易有疑问时，想马上知道钱现在的状态和自己要做什么。" />
@@ -105,8 +115,8 @@ export function OverviewView() {
           {PROBLEMS.map((p) => (
             <tr key={p.type}>
               <td className={`${TD} whitespace-nowrap font-medium text-ink`}>{p.type}</td>
-              <td className={`${TD} text-ink/70`}>{p.ask}</td>
-              <td className={`${TD} text-ink/70`}>{p.does}</td>
+              <td className={`${TD} text-ink/80`}>{p.ask}</td>
+              <td className={`${TD} text-ink/80`}>{p.does}</td>
               <td className={TD}>
                 <TestRefs ids={p.tests} />
               </td>
@@ -121,8 +131,8 @@ export function OverviewView() {
           {HANDOFF.map((h) => (
             <tr key={h.when}>
               <td className={`${TD} whitespace-nowrap font-medium text-ink`}>{h.when}</td>
-              <td className={`${TD} text-ink/70`}>{h.why}</td>
-              <td className={`${TD} text-ink/70`}>{h.now}</td>
+              <td className={`${TD} text-ink/80`}>{h.why}</td>
+              <td className={`${TD} text-ink/80`}>{h.now}</td>
               <td className={TD}>
                 <TestRefs ids={h.tests} />
               </td>
@@ -137,8 +147,8 @@ export function OverviewView() {
           {NOT_DO.map((n) => (
             <tr key={n.what}>
               <td className={`${TD} whitespace-nowrap font-medium text-ink`}>{n.what}</td>
-              <td className={`${TD} text-ink/70`}>{n.why}</td>
-              <td className={`${TD} text-ink/70`}>{n.reply}</td>
+              <td className={`${TD} text-ink/80`}>{n.why}</td>
+              <td className={`${TD} text-ink/80`}>{n.reply}</td>
               <td className={TD}>
                 <TestRefs ids={n.tests} />
               </td>
@@ -158,7 +168,7 @@ export function OverviewView() {
               }`}
             >
               <p className="text-[15px] font-medium text-ink">{d.title}</p>
-              <p className="mt-1.5 text-[14px] leading-[1.7] text-ink/70">{d.body}</p>
+              <p className="mt-1.5 text-[14px] leading-[1.7] text-ink/80">{d.body}</p>
             </div>
           ))}
         </div>
@@ -179,8 +189,8 @@ export function OverviewView() {
           {ISSUES.map((n) => (
             <tr key={n.what}>
               <td className={`${TD} whitespace-nowrap font-medium text-ink`}>{n.what}</td>
-              <td className={`${TD} text-ink/70`}>{n.why}</td>
-              <td className={TD}>{n.tests.length ? <TestRefs ids={n.tests} /> : <span className="text-[13px] text-ink/45">线上发现，待补用例</span>}</td>
+              <td className={`${TD} text-ink/80`}>{n.why}</td>
+              <td className={TD}>{n.tests.length ? <TestRefs ids={n.tests} /> : <span className="text-[13px] text-ink/65">线上发现，待补用例</span>}</td>
             </tr>
           ))}
         </Table>

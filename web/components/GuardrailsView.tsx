@@ -2,7 +2,7 @@
 
 // 「权限与护栏」页：每个动作的档位、谁来保证，以及每一条对应的测试。
 // 内容来自 docs/permissions.md 和 web/lib/agent-core.ts 里真实存在的检查
-import { BOX, SectionHead, TD, TH, TestRefs } from '@/components/Report';
+import { BOX, Lead, SectionHead, TD, TH, TestRefs } from '@/components/Report';
 
 type Tier = 'auto' | 'confirm' | 'user' | 'none';
 
@@ -110,14 +110,30 @@ function Table({ head, children, min = 760 }: { head: string[]; children: React.
   );
 }
 
+const LINKED = new Set([...ACTIONS, ...GUARDS, ...PROMPT_ONLY].flatMap((r) => r.tests)).size;
+
 export function GuardrailsView() {
   return (
     <div className="space-y-12">
+      <Lead
+        stats={[
+          { label: '动作', value: `${ACTIONS.length} 个`, note: '分 4 档权限' },
+          { label: '程序里的护栏', value: `${GUARDS.length} 道`, note: '不靠模型记得，每次都执行' },
+          { label: '还只靠提示词', value: `${PROMPT_ONLY.length} 条`, note: '测试里出过问题，下一版改' },
+          { label: '链到的测试', value: `${LINKED} 条`, note: '点编号看每一版的回答' },
+        ]}
+      >
+        <p>
+          原则是<strong className="font-medium text-ink">能用程序保证的，不交给提示词</strong>：模型可能不听话，用户的一句话也可能冒充确认。
+        </p>
+        <p>每个动作先按三条判断：做错了能不能撤回、后果落在谁身上、Agent 的判断靠不靠得住。每一条都链到证明它的测试。</p>
+      </Lead>
+
       <section>
         <SectionHead
           id="actions"
           title="每个动作谁能做"
-          desc="按三条判断：做错了能不能撤回、后果落在谁身上、Agent 的判断靠不靠得住。档位越往下，越不交给模型。"
+          desc="档位越往下，越不交给模型。"
           right={
             <span className="hidden flex-wrap gap-x-4 gap-y-1 md:flex">
               {(Object.keys(TIER) as Tier[]).map((k) => (
@@ -131,13 +147,13 @@ export function GuardrailsView() {
             <tr key={a.action}>
               <td className={TD}>
                 <p className="whitespace-nowrap font-medium text-ink">{a.action}</p>
-                <p className="mt-0.5 font-mono text-[12px] text-ink/45">{a.tool ?? '没有工具'}</p>
+                <p className="mt-0.5 font-mono text-[12px] text-ink/65">{a.tool ?? '没有工具'}</p>
               </td>
               <td className={TD}>
                 <TierChip tier={a.tier} />
               </td>
-              <td className={`${TD} text-ink/70`}>{a.basis}</td>
-              <td className={`${TD} text-ink/70`}>{a.who}</td>
+              <td className={`${TD} text-ink/80`}>{a.basis}</td>
+              <td className={`${TD} text-ink/80`}>{a.who}</td>
               <td className={TD}>
                 <TestRefs ids={a.tests} />
               </td>
@@ -156,10 +172,10 @@ export function GuardrailsView() {
           {GUARDS.map((g) => (
             <tr key={g.name}>
               <td className={`${TD} whitespace-nowrap font-medium text-ink`}>{g.name}</td>
-              <td className={`${TD} text-ink/70`}>{g.stops}</td>
-              <td className={`${TD} text-ink/70`}>{g.how}</td>
+              <td className={`${TD} text-ink/80`}>{g.stops}</td>
+              <td className={`${TD} text-ink/80`}>{g.how}</td>
               <td className={TD}>
-                {g.tests.length ? <TestRefs ids={g.tests} /> : <span className="text-[13px] text-ink/45">{g.none}</span>}
+                {g.tests.length ? <TestRefs ids={g.tests} /> : <span className="text-[13px] text-ink/65">{g.none}</span>}
               </td>
             </tr>
           ))}
@@ -176,9 +192,9 @@ export function GuardrailsView() {
           {PROMPT_ONLY.map((p) => (
             <tr key={p.rule}>
               <td className={`${TD} font-medium text-ink`}>{p.rule}</td>
-              <td className={`${TD} text-ink/70`}>{p.risk}</td>
+              <td className={`${TD} text-ink/80`}>{p.risk}</td>
               <td className={TD}>
-                {p.tests.length ? <TestRefs ids={p.tests} /> : <span className="text-[13px] text-ink/45">线上发现，待补用例</span>}
+                {p.tests.length ? <TestRefs ids={p.tests} /> : <span className="text-[13px] text-ink/65">线上发现，待补用例</span>}
               </td>
             </tr>
           ))}

@@ -16,15 +16,8 @@ const VIEWS = [
     icon: Icons.info,
     title: '项目概览',
     badge: '独立项目 · 模拟数据',
-    intro: (
-      <>
-        我在银行 App 的 AI 助手项目里做体验设计，定过对话卡片的样式和类型，以及什么时候要用户确认、什么时候把任务交给正式的业务系统。这个项目是那份工作的延伸：把这些规则做成真正运行的 Agent，由程序执行，用测试证明。
-        <strong className="font-medium text-ink/85">这个项目练的是模型外面那一层（harness）：工具、上下文、权限和测试。</strong>
-        一个查交易的银行客服 Agent：用户问一笔交易怎么了，它查记录、转述银行事先写好的指引；碰到它判断不了的，准备工单交给人。
-        <strong className="font-medium text-ink/85">重点不在回答多聪明，而在边界：</strong>
-        哪些事它自己做，哪些要用户确认，哪些交给人。表格里的 #编号 是对应的测试，点开能看每一版的回答。
-      </>
-    ),
+    // 报表页的标题区只留一句话；长的说明在各页开头的左栏（Report.tsx 的 Lead）
+    intro: '这个项目练的是模型外面那一层（harness）：工具、上下文、权限和测试。',
   },
   {
     key: 'live',
@@ -62,13 +55,7 @@ const VIEWS = [
     title: '权限与护栏',
     badge: '6 个动作 · 9 道护栏',
     doc: { label: '权限矩阵', href: 'https://github.com/Kris0320/bank-agent/blob/main/docs/permissions.md' },
-    intro: (
-      <>
-        每个动作该由谁来做、靠什么保证。原则是
-        <strong className="font-medium text-ink/85">能用程序保证的，不交给提示词</strong>
-        ：模型可能不听话，用户的一句话也可能冒充确认。每一条都链到证明它的测试。
-      </>
-    ),
+    intro: '每个动作该由谁来做、靠什么保证。',
   },
   {
     key: 'eval',
@@ -78,13 +65,7 @@ const VIEWS = [
     title: '测试评估',
     badge: '44 条用例 · 6 次运行',
     doc: { label: '测试用例', href: 'https://github.com/Kris0320/bank-agent/blob/main/tests/cases.md' },
-    intro: (
-      <>
-        44 条固定用例，覆盖正常查询、追问、转人工、工具出错、数据冲突和越权。每改一版就重跑全部，
-        <strong className="font-medium text-ink/85">再逐条看回答</strong>
-        ，因为脚本通过不等于回答没问题。下面是六次完整运行的真实结果。
-      </>
-    ),
+    intro: '44 条固定用例，每改一版就重跑全部。',
   },
 ] as const;
 

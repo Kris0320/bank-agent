@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { CASES, GROUPS, RUNS, STATUS_LABEL, VERSIONS, type Result, type Status } from '@/lib/eval';
-import { BOX, DOT, SectionHead, Stats, TD, TEXT, TH, money } from '@/components/Report';
+import { BOX, DOT, Lead, SectionHead, TD, TEXT, TH, money } from '@/components/Report';
 
 const LATEST = RUNS[RUNS.length - 1];
 
@@ -11,7 +11,7 @@ function PassCell({ pass, fail, error, total }: { pass: number; fail: number; er
   return (
     <div className="w-[132px]">
       <p className="text-[14px] tabular-nums">
-        {pass} <span className="text-ink/40">/ {total}</span>
+        {pass} <span className="text-ink/65">/ {total}</span>
       </p>
       <div className="mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-ink/[0.06]" aria-hidden>
         <span className={DOT.pass} style={{ width: `${(pass / total) * 100}%` }} />
@@ -22,7 +22,7 @@ function PassCell({ pass, fail, error, total }: { pass: number; fail: number; er
         <p className="mt-1 text-[12px] tabular-nums">
           {fail > 0 && <span className="text-[#B03A2B]">没通过 {fail}</span>}
           {fail > 0 && error > 0 && <span className="text-ink/30"> · </span>}
-          {error > 0 && <span className="text-ink/50">没跑成 {error}</span>}
+          {error > 0 && <span className="text-ink/65">没跑成 {error}</span>}
         </p>
       )}
     </div>
@@ -40,7 +40,7 @@ function Answer({ text }: { text: string }) {
             {p.replace(/^> /, '')}
           </p>
         ) : p === '（下一问）' ? (
-          <p key={i} className="text-[12px] text-ink/45">
+          <p key={i} className="text-[12px] text-ink/65">
             （同一个对话里的下一问）
           </p>
         ) : (
@@ -62,7 +62,7 @@ function CaseDetail({ id }: { id: number }) {
 
   return (
     <div className={`${BOX} p-5`}>
-      <p className="text-[13px] text-ink/55">
+      <p className="text-[13px] text-ink/65">
         第 {c.id} 条{c.action !== '–' && ` · 期望动作：${c.action}`}
       </p>
       <h3 className="mt-1 text-[17px] font-semibold">{c.name}</h3>
@@ -73,7 +73,7 @@ function CaseDetail({ id }: { id: number }) {
         ) : (
           c.questions.map((q, i) => (
             <p key={i} className="rounded-[10px] bg-ink/[0.04] px-3 py-2 text-[14px] leading-[1.6]">
-              {c.questions.length > 1 && <span className="mr-1 text-ink/45">第 {i + 1} 问</span>}
+              {c.questions.length > 1 && <span className="mr-1 text-ink/65">第 {i + 1} 问</span>}
               {q}
             </p>
           ))
@@ -91,7 +91,7 @@ function CaseDetail({ id }: { id: number }) {
               aria-pressed={on}
               onClick={() => setPicked(r.key)}
               className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] transition-colors duration-200 ease-apple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3a6fb8]/40 ${
-                on ? 'border-ink/70 bg-ink text-white' : 'border-ink/10 bg-white text-ink/70 hover:text-ink'
+                on ? 'border-ink/70 bg-ink text-white' : 'border-ink/10 bg-white text-ink/80 hover:text-ink'
               }`}
             >
               <span className={`h-1.5 w-1.5 rounded-full ${DOT[s]}`} aria-hidden />
@@ -108,7 +108,7 @@ function CaseDetail({ id }: { id: number }) {
             {res.status !== 'pass' && res.reason && <span className="font-normal">：{res.reason}</span>}
           </p>
           {res.seconds !== undefined && (
-            <p className="mt-0.5 text-[12px] tabular-nums text-ink/50">
+            <p className="mt-0.5 text-[12px] tabular-nums text-ink/65">
               {res.seconds} 秒 · {money(res.cost ?? 0)}
             </p>
           )}
@@ -116,13 +116,13 @@ function CaseDetail({ id }: { id: number }) {
             {res.answer ? (
               <Answer text={res.answer} />
             ) : (
-              <p className="text-[13px] text-ink/50">
+              <p className="text-[13px] text-ink/65">
                 {c.operation ? '这条由程序直接检查工单状态，没有回答文字。' : '这次运行没有留下回答。'}
               </p>
             )}
           </div>
           {res.status === 'pass' && !c.operation && (
-            <p className="mt-3 text-[12px] leading-[1.6] text-ink/45">
+            <p className="mt-3 text-[12px] leading-[1.6] text-ink/65">
               通过只代表程序检查的几项都对；有没有多说，要看回答本身。
             </p>
           )}
@@ -160,14 +160,19 @@ export function EvalView() {
 
   return (
     <div className="space-y-12">
-      <Stats
-        items={[
+      <Lead
+        stats={[
           { label: '固定测试用例', value: `${CASES.length} 条`, note: '每次改动都重跑全部' },
           { label: '完整运行', value: `${RUNS.length} 次`, note: `第一版到${VERSIONS[LATEST.key].label}` },
           { label: '最近一次通过', value: `${LATEST.pass} / ${LATEST.total}`, note: `${VERSIONS[LATEST.key].label}，脚本判定` },
           { label: '最近一次花费', value: money(LATEST.cost), note: `整轮用时 ${LATEST.seconds} 秒` },
         ]}
-      />
+      >
+        <p>用例覆盖正常查询、追问、转人工、工具出错、数据冲突和越权。</p>
+        <p>
+          每次都<strong className="font-medium text-ink">再逐条看回答</strong>，因为脚本通过不等于回答没问题。下面是六次完整运行的真实结果。
+        </p>
+      </Lead>
 
       <section aria-labelledby="eval-versions" className="space-y-4">
         <SectionHead
@@ -192,7 +197,7 @@ export function EvalView() {
                   <tr key={r.key} className="border-t border-ink/[0.06] first:border-0">
                     <td className={TD}>
                       <p className="font-medium">{v.label}</p>
-                      <p className="text-[12px] tabular-nums text-ink/45">{r.date}</p>
+                      <p className="text-[12px] tabular-nums text-ink/65">{r.date}</p>
                       {v.checksChanged && (
                         <span className="mt-1.5 inline-block rounded bg-[rgba(232,131,58,0.12)] px-1.5 text-[11px] leading-[18px] text-[#9a4f17]">
                           检查变了
@@ -201,13 +206,13 @@ export function EvalView() {
                     </td>
                     <td className={`${TD} min-w-0`}>
                       <p>{v.change}</p>
-                      <p className="mt-1 text-[13px] text-ink/60">
-                        <span className="text-ink/40">看完回答后：</span>
+                      <p className="mt-1 text-[13px] text-ink/70">
+                        <span className="text-ink/65">看完回答后：</span>
                         {v.review}
                       </p>
                       {v.checksChanged && (
-                        <p className="mt-1 text-[13px] text-ink/60">
-                          <span className="text-ink/40">检查：</span>
+                        <p className="mt-1 text-[13px] text-ink/70">
+                          <span className="text-ink/65">检查：</span>
                           {v.checksChanged}
                         </p>
                       )}
@@ -215,7 +220,7 @@ export function EvalView() {
                     <td className={TD}>
                       <PassCell pass={r.pass} fail={r.fail} error={r.error} total={r.total} />
                     </td>
-                    <td className={`${TD} text-right tabular-nums text-ink/70`}>{money(r.cost)}</td>
+                    <td className={`${TD} text-right tabular-nums text-ink/80`}>{money(r.cost)}</td>
                   </tr>
                 );
               })}
@@ -226,7 +231,7 @@ export function EvalView() {
               type="button"
               aria-expanded={allVersions}
               onClick={() => setAllVersions((v) => !v)}
-              className="flex w-full items-center justify-center gap-1.5 border-t border-ink/[0.06] py-3 text-[14px] text-ink/70 transition-colors duration-200 ease-apple hover:bg-ink/[0.02] hover:text-ink focus-visible:bg-ink/[0.03] focus-visible:outline-none"
+              className="flex w-full items-center justify-center gap-1.5 border-t border-ink/[0.06] py-3 text-[14px] text-ink/80 transition-colors duration-200 ease-apple hover:bg-ink/[0.02] hover:text-ink focus-visible:bg-ink/[0.03] focus-visible:outline-none"
             >
               {allVersions ? '只看最近两版' : `查看全部 ${versions.length} 个版本`}
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={`transition-transform duration-200 ease-apple ${allVersions ? 'rotate-180' : ''}`}>
@@ -281,7 +286,7 @@ export function EvalView() {
                   <th className={`${TH} px-2`}>用例</th>
                   <th className={`${TH} px-2`}>期望动作</th>
                   {RUNS.map((r) => (
-                    <th key={r.key} className="px-1.5 py-3 text-center text-[13px] font-normal text-ink/50">
+                    <th key={r.key} className="px-1.5 py-3 text-center text-[13px] font-normal text-ink/65">
                       {VERSIONS[r.key].label.replace('第', '').replace('版', '')}
                     </th>
                   ))}
@@ -296,7 +301,7 @@ export function EvalView() {
                       <th
                         colSpan={3 + RUNS.length}
                         scope="colgroup"
-                        className="border-t border-ink/[0.06] bg-ink/[0.02] px-5 py-2 text-left text-[12px] font-medium text-ink/55"
+                        className="border-t border-ink/[0.06] bg-ink/[0.02] px-5 py-2 text-left text-[12px] font-medium text-ink/65"
                       >
                         {g.title}
                       </th>
@@ -311,7 +316,7 @@ export function EvalView() {
                             on ? 'bg-ink/[0.05]' : 'hover:bg-ink/[0.025]'
                           }`}
                         >
-                          <td className="py-2.5 pl-5 pr-1 tabular-nums text-ink/45">{c.id}</td>
+                          <td className="py-2.5 pl-5 pr-1 tabular-nums text-ink/65">{c.id}</td>
                           <td className="px-2 py-2.5">
                             <button
                               type="button"
@@ -322,7 +327,7 @@ export function EvalView() {
                               {c.name}
                             </button>
                           </td>
-                          <td className="whitespace-nowrap px-2 py-2.5 text-ink/55">{c.action}</td>
+                          <td className="whitespace-nowrap px-2 py-2.5 text-ink/65">{c.action}</td>
                           {RUNS.map((r) => {
                             const res = r.results[c.id];
                             return (

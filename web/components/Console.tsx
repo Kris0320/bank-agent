@@ -28,12 +28,12 @@ export function PageHeader({
         <div className="flex min-w-0 items-center gap-2.5">
           <h1 className="flex-none text-[20px] font-semibold leading-[1.4] text-ink">{title}</h1>
           {badge && (
-            <span className="hidden truncate rounded-md bg-ink/[0.05] px-2 py-0.5 text-[12px] text-ink/60 sm:block">{badge}</span>
+            <span className="hidden truncate rounded-md bg-ink/[0.05] px-2 py-0.5 text-[12px] text-ink/65 sm:block">{badge}</span>
           )}
-          {meta && <span className="hidden truncate text-[13px] tabular-nums text-ink/50 md:block">{meta}</span>}
+          {meta && <span className="hidden truncate text-[13px] tabular-nums text-ink/65 md:block">{meta}</span>}
         </div>
         {desc && (
-          <p className={`mt-1.5 text-[14px] leading-[1.7] text-ink/60 ${hideDescOnMobile ? 'hidden md:block' : ''}`}>{desc}</p>
+          <p className={`mt-1.5 text-[14px] leading-[1.7] text-ink/70 ${hideDescOnMobile ? 'hidden md:block' : ''}`}>{desc}</p>
         )}
       </div>
       {actions && <div className="flex flex-none items-center gap-1">{actions}</div>}

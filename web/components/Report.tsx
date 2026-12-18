@@ -10,32 +10,53 @@ export const DOT: Record<Status, string> = {
 export const TEXT: Record<Status, string> = {
   pass: 'text-[#2c7a4d]',
   fail: 'text-[#B03A2B]',
-  error: 'text-ink/55',
+  error: 'text-ink/65',
 };
+
+// 文字颜色三级（白底上的对比度），报表页都从这里取，不另写透明度：
+// 正文 ink/85（10.5:1）：要读的段落和表格内容；说明 ink/70（6.2:1）：标题、小节下的说明；
+// 标注 ink/65（5.3:1）：表头、日期、小字备注，最浅只到这里。更浅的只给装饰和禁用状态
+export const T_BODY = 'text-ink/85';
+export const T_DESC = 'text-ink/70';
+export const T_META = 'text-ink/65';
+
+// 正文一栏的宽度：版心 1200 减去右栏 400 和间距 24。开头段落和小节说明都用它，右边缘对齐
+export const MEASURE = 'max-w-[776px]';
 
 // 照 Google AI Studio 的 Rate Limit 页：数据放在浅边框的圆角容器里，表头灰字、行间细线
 export const BOX = 'rounded-xl border border-ink/10 bg-white';
-export const TH = 'px-5 py-3 text-left text-[13px] font-normal text-ink/50';
+export const TH = 'px-5 py-3 text-left text-[13px] font-normal text-ink/65';
 export const TD = 'px-5 py-3.5 align-top';
 
 export const money = (n: number) => `$${n.toFixed(4)}`;
 
 // 统计数字排在一个容器里，用竖线隔开，不再一格一张卡
-export function Stats({ items }: { items: { label: string; value: string; note: string }[] }) {
+export function Stats({ items, twoByTwo = false }: { items: { label: string; value: string; note: string }[]; twoByTwo?: boolean }) {
   return (
-    <div className={`${BOX} grid grid-cols-2 md:grid-cols-4`}>
+    <div className={`${BOX} grid grid-cols-2 ${twoByTwo ? '' : 'md:grid-cols-4'}`}>
       {items.map((it, i) => (
         <div
           key={it.label}
-          className={`px-5 py-4 ${i % 2 ? 'border-l border-ink/[0.08]' : ''} ${i > 1 ? 'border-t border-ink/[0.08] md:border-t-0' : ''} ${
-            i === 2 ? 'md:border-l' : ''
+          className={`px-5 py-4 ${i % 2 ? 'border-l border-ink/[0.08]' : ''} ${i > 1 ? `border-t border-ink/[0.08] ${twoByTwo ? '' : 'md:border-t-0'}` : ''} ${
+            i === 2 && !twoByTwo ? 'md:border-l' : ''
           }`}
         >
-          <p className="text-[13px] text-ink/55">{it.label}</p>
+          <p className="text-[13px] text-ink/65">{it.label}</p>
           <p className="mt-1 text-[24px] font-semibold leading-tight tabular-nums">{it.value}</p>
-          <p className="mt-1 text-[12px] text-ink/45">{it.note}</p>
+          <p className="mt-1 text-[12px] text-ink/65">{it.note}</p>
         </div>
       ))}
+    </div>
+  );
+}
+
+// 报表页的开头：左边是说明段落（正文色，一栏宽），右边是统计数字两行两列。
+// 照 Console 的做法，标题区只留一句话，长的说明放到这里，宽屏时和统计并排、上下对齐
+export function Lead({ children, stats }: { children: React.ReactNode; stats: { label: string; value: string; note: string }[] }) {
+  return (
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+      <div className={`${MEASURE} space-y-3 text-[15px] leading-[1.8] ${T_BODY}`}>{children}</div>
+      <Stats items={stats} twoByTwo />
     </div>
   );
 }
@@ -44,11 +65,11 @@ export function Stats({ items }: { items: { label: string; value: string; note: 
 export function SectionHead({ id, title, desc, right }: { id: string; title: string; desc: React.ReactNode; right?: React.ReactNode }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-      <div className="min-w-0 max-w-[76ch]">
+      <div className={`min-w-0 ${MEASURE}`}>
         <h2 id={id} className="text-[17px] font-semibold">
           {title}
         </h2>
-        <p className="mt-1 text-[14px] leading-[1.7] text-ink/55">{desc}</p>
+        <p className="mt-1 text-[14px] leading-[1.7] text-ink/70">{desc}</p>
       </div>
       {right}
     </div>
@@ -78,7 +99,7 @@ export function TestRefs({ ids }: { ids: number[] }) {
             href={`#eval:${id}`}
             aria-label={`第 ${id} 条测试${st ? `，最近一次${STATUS_LABEL[st]}` : ''}`}
             title={`第 ${id} 条 · ${st ? `最近一次${STATUS_LABEL[st]}` : '还没有运行记录'}`}
-            className="inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-md px-1.5 text-[12px] tabular-nums text-ink/70 shadow-[0_0_0_1px_rgba(29,29,31,0.1)] transition-colors duration-200 ease-apple hover:bg-ink/[0.04] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20"
+            className="inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-md px-1.5 text-[12px] tabular-nums text-ink/75 shadow-[0_0_0_1px_rgba(29,29,31,0.1)] transition-colors duration-200 ease-apple hover:bg-ink/[0.04] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20"
           >
             {st && <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${DOT[st]}`} />}#{id}
           </a>
