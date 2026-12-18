@@ -29,7 +29,8 @@ type Ticket = {
 };
 
 // 发给网页的内容。sessionId 和 usedToken 不发
-export type TicketView = Pick<Ticket, 'id' | 'scenario' | 'status' | 'confirmToken'> & {
+// attempts：提交给银行的次数，状态图靠它分清「核实收到」和「没收到、重提」两条路
+export type TicketView = Pick<Ticket, 'id' | 'scenario' | 'status' | 'confirmToken' | 'attempts'> & {
   events: TraceEvent[];
 };
 
@@ -62,6 +63,7 @@ async function view(t: Ticket): Promise<TicketView> {
     scenario: t.scenario,
     status: t.status,
     confirmToken: t.confirmToken,
+    attempts: t.attempts,
     events: await store.list<TraceEvent>(K.events(t.id)),
   };
 }

@@ -62,7 +62,9 @@ function findPath(from: Status, to: Status): Edge[] | null {
   return path;
 }
 
-export function TicketStateMap({ status, ticketId }: { status?: Status; ticketId?: string }) {
+// attempts = 提交给银行的次数。只看最终状态会补错路：「没回应，没收到」重提后成功，
+// 最短路是「未确认 → 核实收到 → 已提交」，实际走的是「未确认 → 重提 → 正在提交 → 已提交」
+export function TicketStateMap({ status, ticketId, attempts = 0 }: { status?: Status; ticketId?: string; attempts?: number }) {
   const [current, setCurrent] = useState<Status | undefined>(status);
   const [doneNodes, setDoneNodes] = useState<Set<Status>>(() => new Set(status ? [status] : []));
   const [doneEdges, setDoneEdges] = useState<Set<string>>(() => new Set());
@@ -71,6 +73,7 @@ export function TicketStateMap({ status, ticketId }: { status?: Status; ticketId
   const queue = useRef<Edge[]>([]);
   const target = useRef<Status | undefined>(status); // 排队走完以后会停在哪
   const idRef = useRef(ticketId);
+  const attemptsRef = useRef(attempts);
   const running = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const count = useRef(0);
@@ -100,6 +103,7 @@ export function TicketStateMap({ status, ticketId }: { status?: Status; ticketId
     // 换了一张工单（重新开始、换页签）：清空痕迹，直接停在新状态
     if (ticketId !== idRef.current) {
       idRef.current = ticketId;
+      attemptsRef.current = attempts;
       clearTimeout(timer.current);
       queue.current = [];
       running.current = false;
@@ -113,7 +117,12 @@ export function TicketStateMap({ status, ticketId }: { status?: Status; ticketId
     if (!status || status === target.current) return;
     const from = target.current;
     target.current = status;
-    const path = from ? findPath(from, status) : null;
+    // 又提交了一次（不是第一次从待批准确认）：必须先回到「正在提交」
+    const resent = attempts > attemptsRef.current && from !== 'pending' && from !== 'submitting';
+    attemptsRef.current = attempts;
+    const via = resent && from ? findPath(from, 'submitting') : null;
+    const rest = via ? findPath('submitting', status) : null;
+    const path = via && rest ? [...via, ...rest] : from ? findPath(from, status) : null;
     if (!path) {
       setCurrent(status);
       setDoneNodes((s) => new Set(s).add(status));
@@ -124,7 +133,7 @@ export function TicketStateMap({ status, ticketId }: { status?: Status; ticketId
       running.current = true;
       step();
     }
-  }, [status, ticketId, step]);
+  }, [status, ticketId, attempts, step]);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
