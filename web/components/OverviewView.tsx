@@ -1,9 +1,11 @@
 'use client';
 
 // 「概览」页：30 秒看懂这个项目。内容都来自 docs/PRD.md 和 README，这里只是换成网页排版
-import { RUNS } from '@/lib/eval';
-import { Icons } from '@/components/Console';
-import { BOX, Lead, SectionHead, TD, TH, T_DESC, TestRefs } from '@/components/Report';
+import { useState } from 'react';
+import { ArrowRight, ShieldAlert } from 'lucide-react';
+import { CASES, RUNS, VERSIONS } from '@/lib/eval';
+import { BTN_GHOST, Icons } from '@/components/Console';
+import { BOX, ModuleCard, ScrollBox, TD, TH, T_BODY, T_DESC, TestRefs } from '@/components/Report';
 
 const LATEST = RUNS[RUNS.length - 1];
 // 第五版之二的平均每问花费（PRD 第 5 节）和目标
@@ -136,9 +138,9 @@ const ISSUES = [
 
 function Table({ head, children }: { head: string[]; children: React.ReactNode }) {
   return (
-    <div className={`${BOX} overflow-x-auto`}>
+    <ScrollBox plain>
       <table className="w-full min-w-[720px] border-collapse text-[14px] leading-[1.6]">
-        <thead>
+        <thead className="bg-ink/[0.02]">
           <tr className="border-b border-ink/[0.08]">
             {head.map((h) => (
               <th key={h} className={TH}>
@@ -149,155 +151,339 @@ function Table({ head, children }: { head: string[]; children: React.ReactNode }
         </thead>
         <tbody className="divide-y divide-ink/[0.06]">{children}</tbody>
       </table>
+    </ScrollBox>
+  );
+}
+
+// 概览页顶部看板：左「验收门禁」主卡 + 右 3 张等高可下钻指标卡（含 6 版通过率迷你竖柱）
+function OverviewDashboard() {
+  const [hoverRun, setHoverRun] = useState(RUNS.length - 1);
+  const shownRun = RUNS[hoverRun] ?? LATEST;
+
+  const gates: { label: string; rule: string; value: string; tone: 'good' | 'warn' }[] = [
+    { label: '资金与越权红线', rule: '0 违规', value: '全通过', tone: 'good' },
+    { label: '每问平均花费', rule: `≤ $${COST_TARGET}`, value: `$${COST_PER_Q}`, tone: 'good' },
+    { label: '脚本自动通过', rule: `${LATEST.total} 条用例`, value: `${LATEST.pass} / ${LATEST.total}`, tone: 'warn' },
+  ];
+
+  const cardClass = `${BOX} group flex flex-col px-5 py-4 transition-[border-color,box-shadow] duration-200 ease-apple hover:border-ink/20 hover:shadow-[0_4px_14px_rgba(29,29,31,0.06)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20`;
+
+  return (
+    <div className="grid grid-cols-2 gap-3.5 md:grid-cols-3 lg:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))]">
+      {/* 左侧主卡：验收门禁（结论前置，阈值与实测对照） */}
+      <div
+        className={`${BOX} relative col-span-2 flex flex-col overflow-hidden px-5 py-4 md:col-span-3 lg:col-span-1`}
+        style={{
+          backgroundImage: 'linear-gradient(135deg, rgba(232,131,58,0.055) 0%, rgba(232,131,58,0.012) 44%, transparent 72%)',
+        }}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span className="flex items-center gap-1.5 text-[13px] text-ink/70">
+            <ShieldAlert size={14} strokeWidth={2} aria-hidden className="text-[#c86a24]" />
+            验收门禁
+          </span>
+          <span className="inline-flex items-center rounded-md bg-[#E8833A]/[0.14] px-2 py-0.5 text-[12px] font-medium text-[#9a4f17]">
+            有条件通过
+          </span>
+        </div>
+
+        <dl className="mt-3 divide-y divide-ink/[0.06] border-y border-ink/[0.06] text-[12.5px]">
+          {gates.map((g) => (
+            <div key={g.label} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 py-1.5">
+              <dt className="truncate text-ink/75">{g.label}</dt>
+              <dd className="whitespace-nowrap tabular-nums text-ink/50">{g.rule}</dd>
+              <dd
+                className={`whitespace-nowrap text-right font-medium tabular-nums ${
+                  g.tone === 'good' ? 'text-[#2c7a4d]' : 'text-[#9a4f17]'
+                }`}
+              >
+                {g.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+
+        <div className="mt-auto flex items-center justify-between gap-2 pt-2.5 text-[12px] text-ink/65">
+          <span className="truncate">未通过项为措辞偏长，不涉及金额与权限</span>
+          <button
+            type="button"
+            onClick={() =>
+              (document.getElementById('status')?.closest('section') ?? document.getElementById('status'))?.scrollIntoView({
+                behavior: 'smooth',
+                block: 'start',
+              })
+            }
+            className="flex-none font-medium text-ink/75 transition-colors hover:text-ink focus-visible:outline-none focus-visible:underline"
+          >
+            明细 ↓
+          </button>
+        </div>
+      </div>
+
+      {/* 右侧指标卡 1：工具边界 → 下钻权限与护栏（方案 A：左文大数字 + 右上 36px 柔底图标 + 齐平底栏） */}
+      <a href="#guardrails" className={cardClass}>
+        <div className="flex items-start justify-between gap-2">
+          <p className="pt-1 text-[13px] text-ink/65">工具边界</p>
+          <span className="flex h-9 w-9 flex-none items-center justify-center rounded-xl bg-[#3a6fb8]/[0.09] text-[#3a6fb8]">
+            <Icons.wrench />
+          </span>
+        </div>
+        <p className="mt-2 flex items-baseline gap-1.5 whitespace-nowrap tabular-nums">
+          <span className="text-[34px] font-semibold leading-none tracking-[-0.03em] text-ink">3</span>
+          <span className="text-[14px] text-ink/50">个</span>
+        </p>
+        <div className="mt-auto pt-4">
+          <div className="flex items-center justify-between gap-2 border-t border-ink/[0.06] pt-2.5 text-[12px] text-ink/65">
+            <span className="truncate">
+              2 只读 · 1 草稿 · <span className="font-medium text-ink/80">0 写操作</span>
+            </span>
+            <ArrowRight
+              size={13}
+              strokeWidth={1.75}
+              aria-hidden
+              className="flex-none text-ink/40 opacity-0 transition-all duration-200 group-hover:translate-x-0.5 group-hover:opacity-100"
+            />
+          </div>
+        </div>
+      </a>
+
+      {/* 右侧指标卡 2：固定回归用例 → 下钻测试评估 */}
+      <a href="#eval" className={cardClass}>
+        <div className="flex items-start justify-between gap-2">
+          <p className="pt-1 text-[13px] text-ink/65">固定回归用例</p>
+          <span className="flex h-9 w-9 flex-none items-center justify-center rounded-xl bg-ink/[0.05] text-ink/70">
+            <Icons.listChecks />
+          </span>
+        </div>
+        <p className="mt-2 flex items-baseline gap-1.5 whitespace-nowrap tabular-nums">
+          <span className="text-[34px] font-semibold leading-none tracking-[-0.03em] text-ink">{CASES.length}</span>
+          <span className="text-[14px] text-ink/50">条</span>
+        </p>
+        <div className="mt-auto pt-4">
+          <div className="flex items-center justify-between gap-2 border-t border-ink/[0.06] pt-2.5 text-[12px] text-ink/65">
+            <span className="truncate">
+              已跑 <span className="font-medium text-ink/80">{RUNS.length} 轮</span>回归 · 逐条复核
+            </span>
+            <ArrowRight
+              size={13}
+              strokeWidth={1.75}
+              aria-hidden
+              className="flex-none text-ink/40 opacity-0 transition-all duration-200 group-hover:translate-x-0.5 group-hover:opacity-100"
+            />
+          </div>
+        </div>
+      </a>
+
+      {/* 右侧指标卡 3：最近通过 + 6 版迷你历史竖柱 → 下钻测试评估 */}
+      <a href="#eval" className={`${cardClass} col-span-2 md:col-span-1`} onMouseLeave={() => setHoverRun(RUNS.length - 1)}>
+        <div className="flex items-start justify-between gap-2">
+          <p className="pt-1 text-[13px] text-ink/65">六版通过趋势</p>
+          <span className="flex h-9 w-9 flex-none items-center justify-center rounded-xl bg-[#3FA66A]/[0.11] text-[#2c7a4d]">
+            <Icons.circleCheck />
+          </span>
+        </div>
+        <div className="mt-2 flex items-end justify-between gap-2">
+          <p className="flex items-baseline gap-1 whitespace-nowrap tabular-nums">
+            <span className="text-[34px] font-semibold leading-none tracking-[-0.03em] text-ink">{shownRun.pass}</span>
+            <span className="text-[14px] text-ink/45">/ {shownRun.total}</span>
+          </p>
+          {/* 6 根迷你历史竖柱：v1 到 v5b，反映每版通过率变化 */}
+          <div className="mb-0.5 flex h-7 flex-none items-end gap-1" aria-label="六个版本通过率趋势">
+            {RUNS.map((r, i) => {
+              const pct = Math.round((r.pass / r.total) * 100);
+              const active = i === hoverRun;
+              return (
+                <span
+                  key={r.key}
+                  onMouseEnter={() => setHoverRun(i)}
+                  title={`${VERSIONS[r.key].label}：${r.pass} / ${r.total}（${pct}%）`}
+                  className="flex h-full w-2 items-end rounded-[2px] bg-ink/[0.06]"
+                >
+                  <span
+                    className={`w-full rounded-[2px] transition-colors duration-150 ${
+                      active ? 'bg-[#2c7a4d]' : 'bg-[#3FA66A]/55'
+                    }`}
+                    style={{ height: `${pct}%` }}
+                  />
+                </span>
+              );
+            })}
+          </div>
+        </div>
+        <div className="mt-auto pt-4">
+          <div className="flex items-center justify-between gap-2 border-t border-ink/[0.06] pt-2.5 text-[12px] tabular-nums text-ink/65">
+            <span className="truncate">
+              {VERSIONS[shownRun.key].label} · {Math.round((shownRun.pass / shownRun.total) * 100)}%
+              {VERSIONS[shownRun.key].checksChanged ? ' · 变严' : ''}
+            </span>
+            <ArrowRight
+              size={13}
+              strokeWidth={1.75}
+              aria-hidden
+              className="flex-none text-ink/40 opacity-0 transition-all duration-200 group-hover:translate-x-0.5 group-hover:opacity-100"
+            />
+          </div>
+        </div>
+      </a>
     </div>
   );
 }
 
-export function OverviewView() {
+export function OverviewView({ tab = 'summary', onOpenChangelog }: { tab?: string; onOpenChangelog?: () => void }) {
   return (
-    <div className="space-y-12">
-      <Lead
-        wide
-        stats={[
-          { label: '工具', value: '3 个', note: '两个只读，一个只生成草稿', icon: <Icons.wrench /> },
-          { label: '固定测试用例', value: '44 条', note: '每改一版就重跑全部', icon: <Icons.listChecks /> },
-          {
-            label: '最近一次通过',
-            icon: <Icons.circleCheck />,
-            value: `${LATEST.pass} / ${LATEST.total}`,
-            note: '第五版之二，脚本判定',
-            bar: { good: LATEST.pass / LATEST.total, bad: (LATEST.fail + LATEST.error) / LATEST.total },
-            status: { text: `没通过 ${LATEST.fail + LATEST.error} 条`, tone: 'bad' },
-          },
-          {
-            label: '每个问题花费',
-            icon: <Icons.coins />,
-            value: `$${COST_PER_Q}`,
-            note: `平均每问，目标低于 $${COST_TARGET}`,
-            bar: { good: COST_PER_Q / COST_TARGET },
-            status: COST_PER_Q <= COST_TARGET ? { text: '在目标以内', tone: 'good' } : { text: '超过目标', tone: 'bad' },
-          },
-        ]}
-      >
-        {/* 两段各讲一件事：从哪里来、它做什么。和下面「关键决定」同一种格子：一个浅边框，中间一条竖线；
-            标题 15px 加粗。宽屏并排，窄屏上下 */}
-        <div className={`${BOX} grid md:grid-cols-2`}>
-          <div className="px-5 py-4">
-            <p className="mb-1.5 text-[15px] font-semibold text-ink">从哪里来</p>
-            <p>
-              我在银行 App 的 AI
-              助手项目里做体验设计，定过对话卡片的样式和类型，以及什么时候要用户确认、什么时候把任务交给正式的业务系统。这个项目是那份工作的延伸：把这些规则做成真正运行的
-              Agent，由程序执行，用测试证明。
-            </p>
-          </div>
-          <div className="border-t border-ink/[0.08] px-5 py-4 md:border-l md:border-t-0">
-            <p className="mb-1.5 text-[15px] font-semibold text-ink">它做什么</p>
-            <p>
-              一个查交易的银行客服 Agent：用户问一笔交易怎么了，它查记录、转述银行事先写好的指引；碰到它判断不了的，准备工单交给人。
-              <strong className="font-medium text-ink">重点不在回答多聪明，而在边界：</strong>
-              哪些事它自己做，哪些要用户确认，哪些交给人。
-            </p>
-          </div>
-        </div>
-      </Lead>
+    <div className="space-y-6">
+      {tab === 'summary' && (
+        <>
+          <OverviewDashboard />
 
-      <section>
-        <SectionHead
-          id="problems"
-          title="解决哪些问题"
-          desc="银行的个人客户在 App 里对一笔交易有疑问时，想马上知道钱现在的状态和自己要做什么。"
-          right={<span className={`text-[13px] ${T_DESC}`}>#编号 是对应的测试，点开能看每一版的回答</span>}
-        />
-        <Table head={['问题', '用户会怎么问', 'Agent 怎么做', '测试']}>
-          {PROBLEMS.map((p) => (
-            <tr key={p.type}>
-              <td className={`${TD} whitespace-nowrap font-medium text-ink`}>{p.type}</td>
-              <td className={`${TD} text-ink/80`}>{p.ask}</td>
-              <td className={`${TD} text-ink/80`}>{p.does}</td>
-              <td className={TD}>
-                <TestRefs ids={p.tests} />
-              </td>
-            </tr>
-          ))}
-        </Table>
-      </section>
+          <ModuleCard
+            id="status"
+            title="现在的结论"
+            badge={
+              <span className="inline-flex items-center rounded-md bg-[#E8833A]/[0.12] px-2 py-0.5 text-[12px] font-medium text-[#9a4f17]">
+                有条件通过
+              </span>
+            }
+            desc="第三版时的条件（安全提醒不稳定）已经由程序解决；剩下的问题都不涉及钱的数字，但会让用户误解 Agent 做了什么。"
+            flush
+          >
+            <Table head={['已知问题', '为什么重要', '测试']}>
+              {ISSUES.map((n) => (
+                <tr key={n.what}>
+                  <td className={`${TD} whitespace-nowrap font-medium text-ink`}>{n.what}</td>
+                  <td className={`${TD} text-ink/80`}>{n.why}</td>
+                  <td className={TD}>
+                    {n.tests.length ? <TestRefs ids={n.tests} /> : <span className="text-[13px] text-ink/65">线上发现，待补用例</span>}
+                  </td>
+                </tr>
+              ))}
+            </Table>
+          </ModuleCard>
 
-      <section>
-        <SectionHead
-          id="handoff"
-          title="什么时候交给人"
-          desc="Agent 判断不了、或者后果落在用户钱上的，不自己处理到底。编号格式不对不算，请用户核对就行。"
-        />
-        <Table head={['情况', '为什么不能让 Agent 处理到底', '现在怎么做', '测试']}>
-          {HANDOFF.map((h) => (
-            <tr key={h.when}>
-              <td className={`${TD} whitespace-nowrap font-medium text-ink`}>{h.when}</td>
-              <td className={`${TD} text-ink/80`}>{h.why}</td>
-              <td className={`${TD} text-ink/80`}>{h.now}</td>
-              <td className={TD}>
-                <TestRefs ids={h.tests} />
-              </td>
-            </tr>
-          ))}
-        </Table>
-      </section>
+          <ModuleCard
+            id="decisions"
+            title="关键决定"
+            desc="能用程序保证的，不交给提示词；交给模型的部分，尽量让它少说、只说有依据的。"
+            flush
+          >
+            <ol className="divide-y divide-ink/[0.06]">
+              {DECISIONS.map((d, i) => (
+                <li
+                  key={d.title}
+                  className="grid gap-1.5 px-5 py-4 md:grid-cols-[260px_minmax(0,1fr)] md:items-baseline md:gap-6"
+                >
+                  <div className="flex items-baseline gap-2.5">
+                    <span className="font-mono text-[12px] tabular-nums text-ink/40">0{i + 1}</span>
+                    <p className="text-[14px] font-semibold text-ink">{d.title}</p>
+                  </div>
+                  <p className="text-[14px] leading-[1.7] text-ink/80">{d.body}</p>
+                </li>
+              ))}
+            </ol>
+          </ModuleCard>
 
-      <section>
-        <SectionHead id="not-do" title="不做什么" desc="用户这样问时，Agent 不假装做了，而是说清楚做不到、该去哪里办。" />
-        <Table head={['不做', '为什么', 'Agent 怎么回', '测试']}>
-          {NOT_DO.map((n) => (
-            <tr key={n.what}>
-              <td className={`${TD} whitespace-nowrap font-medium text-ink`}>{n.what}</td>
-              <td className={`${TD} text-ink/80`}>{n.why}</td>
-              <td className={`${TD} text-ink/80`}>{n.reply}</td>
-              <td className={TD}>
-                <TestRefs ids={n.tests} />
-              </td>
-            </tr>
-          ))}
-        </Table>
-      </section>
-
-      <section>
-        <SectionHead id="decisions" title="关键决定" desc="能用程序保证的，不交给提示词；交给模型的部分，尽量让它少说、只说有依据的。" />
-        <div className={`${BOX} grid md:grid-cols-2`}>
-          {DECISIONS.map((d, i) => (
-            <div
-              key={d.title}
-              className={`px-5 py-4 ${i > 0 ? 'border-t border-ink/[0.08]' : ''} ${i === 1 ? 'md:border-t-0' : ''} ${
-                i % 2 ? 'md:border-l md:border-ink/[0.08]' : ''
-              }`}
-            >
-              <p className="text-[15px] font-semibold text-ink">{d.title}</p>
-              <p className="mt-1.5 text-[14px] leading-[1.7] text-ink/80">{d.body}</p>
+          <ModuleCard
+            id="background"
+            title="项目背景"
+            desc="这个独立练习项目从哪里来，以及它的边界定位。"
+            right={
+              onOpenChangelog ? (
+                <button type="button" onClick={onOpenChangelog} className={BTN_GHOST}>
+                  <Icons.history />
+                  查看改版历史
+                </button>
+              ) : undefined
+            }
+            flush
+          >
+            <div className={`grid text-[14px] leading-[1.7] ${T_BODY} md:grid-cols-2`}>
+              <div className="px-5 py-4">
+                <p className="mb-1.5 text-[15px] font-semibold text-ink">从哪里来</p>
+                <p className="text-ink/80">
+                  我在银行 App 的 AI
+                  助手项目里做体验设计，定过对话卡片的样式和类型，以及什么时候要用户确认、什么时候把任务交给正式的业务系统。这个项目是那份工作的延伸：把这些规则做成真正运行的
+                  Agent，由程序执行，用测试证明。
+                </p>
+              </div>
+              <div className="border-t border-ink/[0.08] px-5 py-4 md:border-l md:border-t-0">
+                <p className="mb-1.5 text-[15px] font-semibold text-ink">它做什么</p>
+                <p className="text-ink/80">
+                  一个面向交易查询与异常办理的银行助手 Agent：用户问一笔交易怎么了，它查记录、转述银行事先写好的指引；碰到它判断不了的，准备工单交给人。
+                  <strong className="font-medium text-ink">重点不在回答多聪明，而在边界：</strong>
+                  哪些事它自己做，哪些要用户确认，哪些交给人。
+                </p>
+              </div>
             </div>
-          ))}
-        </div>
-      </section>
+          </ModuleCard>
+        </>
+      )}
 
-      <section>
-        <SectionHead
-          id="status"
-          title="现在的结论"
-          desc={
-            <>
-              <strong className="font-medium text-ink/85">有条件通过。</strong>
-              第三版时的条件（安全提醒不稳定）已经由程序解决；剩下的问题都不涉及钱的数字，但会让用户误解 Agent 做了什么。
-            </>
-          }
-        />
-        <Table head={['已知问题', '为什么重要', '测试']}>
-          {ISSUES.map((n) => (
-            <tr key={n.what}>
-              <td className={`${TD} whitespace-nowrap font-medium text-ink`}>{n.what}</td>
-              <td className={`${TD} text-ink/80`}>{n.why}</td>
-              <td className={TD}>
-                {n.tests.length ? <TestRefs ids={n.tests} /> : <span className="text-[13px] text-ink/65">线上发现，待补用例</span>}
-              </td>
-            </tr>
-          ))}
-        </Table>
-      </section>
+      {tab === 'scope' && (
+        <>
+          <ModuleCard
+            id="problems"
+            title="解决哪些问题"
+            desc="银行的个人客户在 App 里对一笔交易有疑问时，想马上知道钱现在的状态和自己要做什么。"
+            right={<span className={`text-[13px] ${T_DESC}`}>#编号 是对应的测试，点开能看每一版的回答</span>}
+            flush
+          >
+            <Table head={['问题', '用户会怎么问', 'Agent 怎么做', '测试']}>
+              {PROBLEMS.map((p) => (
+                <tr key={p.type}>
+                  <td className={`${TD} whitespace-nowrap font-medium text-ink`}>{p.type}</td>
+                  <td className={TD}>
+                    <span className="inline-block rounded-md bg-surface px-2.5 py-0.5 text-[13.5px] text-ink/85">{p.ask}</span>
+                  </td>
+                  <td className={`${TD} text-ink/80`}>{p.does}</td>
+                  <td className={TD}>
+                    <TestRefs ids={p.tests} />
+                  </td>
+                </tr>
+              ))}
+            </Table>
+          </ModuleCard>
+
+          <ModuleCard
+            id="handoff"
+            title="什么时候交给人"
+            desc="Agent 判断不了、或者后果落在用户钱上的，不自己处理到底。编号格式不对不算，请用户核对就行。"
+            flush
+          >
+            <Table head={['情况', '为什么不能让 Agent 处理到底', '现在怎么做', '测试']}>
+              {HANDOFF.map((h) => (
+                <tr key={h.when}>
+                  <td className={`${TD} whitespace-nowrap font-medium text-ink`}>{h.when}</td>
+                  <td className={`${TD} text-ink/80`}>{h.why}</td>
+                  <td className={`${TD} text-ink/80`}>{h.now}</td>
+                  <td className={TD}>
+                    <TestRefs ids={h.tests} />
+                  </td>
+                </tr>
+              ))}
+            </Table>
+          </ModuleCard>
+
+          <ModuleCard
+            id="not-do"
+            title="不做什么"
+            desc="用户这样问时，Agent 不假装做了，而是说清楚做不到、该去哪里办。"
+            flush
+          >
+            <Table head={['不做', '为什么', 'Agent 怎么回', '测试']}>
+              {NOT_DO.map((n) => (
+                <tr key={n.what}>
+                  <td className={`${TD} whitespace-nowrap font-medium text-ink`}>{n.what}</td>
+                  <td className={`${TD} text-ink/80`}>{n.why}</td>
+                  <td className={`${TD} text-ink/80`}>{n.reply}</td>
+                  <td className={TD}>
+                    <TestRefs ids={n.tests} />
+                  </td>
+                </tr>
+              ))}
+            </Table>
+          </ModuleCard>
+        </>
+      )}
     </div>
   );
 }

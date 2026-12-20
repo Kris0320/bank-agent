@@ -4,55 +4,14 @@
 
 export const LABEL = 'text-[12px] tracking-[0.12em] text-ink/65';
 export const BOT_TEXT =
-  'inline-block max-w-full rounded-2xl rounded-tl-md bg-white px-4 py-2 text-[13px] leading-[1.5] text-ink/85 shadow-[0_0_0_1px_rgba(29,29,31,0.08),0px_2px_4px_0px_rgba(83,82,117,0.06)]';
-
-// 动画样式：照搬 AI 小招的 ConversationAnimationStyles，在页面里放一次
-export function ConversationAnimationStyles() {
-  return (
-    <style>{`
-      @keyframes conv-turn-enter {
-        from { opacity: 0; transform: translateY(8px); }
-        to   { opacity: 1; transform: translateY(0); }
-      }
-      .conv-turn-enter {
-        animation: conv-turn-enter 280ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
-      }
-      @keyframes conv-bot-reply {
-        from { opacity: 0; transform: translateY(8px); }
-        to   { opacity: 1; transform: translateY(0); }
-      }
-      .conv-bot-reply {
-        animation: conv-bot-reply 320ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
-      }
-      @keyframes conv-dot-bounce {
-        0%, 60%, 100% { opacity: 0.35; transform: translateY(0); }
-        30%           { opacity: 1;    transform: translateY(-3px); }
-      }
-      .conv-dot {
-        display: inline-block;
-        width: 6px;
-        height: 6px;
-        border-radius: 50%;
-        background: rgba(29,29,31,0.55);
-        animation: conv-dot-bounce 1.1s ease-in-out infinite;
-      }
-      .conv-dot:nth-child(2) { animation-delay: 0.16s; }
-      .conv-dot:nth-child(3) { animation-delay: 0.32s; }
-      @media (prefers-reduced-motion: reduce) {
-        .conv-turn-enter,
-        .conv-bot-reply,
-        .conv-dot { animation: none; }
-      }
-    `}</style>
-  );
-}
+  'inline-block max-w-full rounded-2xl rounded-tl-md bg-white px-4 py-2.5 text-[14px] leading-[1.6] text-ink/85 shadow-[0_0_0_1px_rgba(29,29,31,0.10),0_2px_6px_rgba(29,29,31,0.04)]';
 
 export function ThinkingDots({ label }: { label: string }) {
   return (
     <div
       role="status"
       aria-label={label}
-      className="flex w-fit items-center gap-1.5 rounded-2xl rounded-tl-md bg-surface px-4 py-3"
+      className="flex w-fit items-center gap-1.5 rounded-2xl rounded-tl-md bg-white px-4 py-3 shadow-[0_0_0_1px_rgba(29,29,31,0.08),0_2px_6px_rgba(29,29,31,0.04)]"
     >
       <span className="conv-dot" />
       <span className="conv-dot" />
@@ -85,7 +44,7 @@ function AiAvatar() {
 export function UserTurn({ avatar, children }: { avatar: boolean; children: React.ReactNode }) {
   return (
     <div className="flex items-start justify-end gap-2">
-      <p className="max-w-[78%] whitespace-pre-wrap break-words rounded-2xl rounded-tr-md bg-[#3a6fb8]/10 px-4 py-2 text-[13px] leading-[1.5] text-ink/85">
+      <p className="max-w-[78%] whitespace-pre-wrap break-words rounded-2xl rounded-tr-md bg-[#3a6fb8]/[0.12] px-4 py-2.5 text-[14px] leading-[1.6] text-ink/85">
         {children}
       </p>
       {avatar && <UserAvatar />}

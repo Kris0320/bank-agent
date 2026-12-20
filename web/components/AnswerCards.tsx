@@ -102,7 +102,7 @@ export const needsCard = (cards: Card[]) => cards.length > 0;
 function TxBlock({ tx, showId }: { tx: Tx; showId: boolean }) {
   const t = T[tx.lang];
   return (
-    <div className="rounded-xl bg-surface px-4 py-3 text-[12.5px]">
+    <div className="rounded-xl bg-surface px-4 py-3 text-[13px] leading-[1.5]">
       {showId && (
         <p className="mb-1.5 font-medium text-ink/85">
           {tx.id} · <StatusText status={tx.status} lang={tx.lang} />
@@ -139,7 +139,7 @@ function ConflictTable({ c }: { c: Conflict }) {
   const rows = conflictRows(c);
   return (
     <div className="rounded-xl bg-surface px-4 py-3">
-      <table className="w-full text-left text-[12.5px]">
+      <table className="w-full text-left text-[13px] leading-[1.5]">
         <thead>
           <tr className="text-ink/65">
             <th className="w-[28%] pb-1 font-normal" />
@@ -171,11 +171,11 @@ function GuidanceBlock({ g }: { g: Guidance }) {
   const t = T[g.lang];
   return (
     <div>
-      <p className="text-[13px] font-medium text-ink/85">
+      <p className="text-[13.5px] font-medium text-ink/85">
         {t.guidance} · {t.issue[g.issue] ?? g.issue}
       </p>
       <ol
-        className="mt-1.5 space-y-1.5 rounded-xl px-4 py-3 text-[13px] leading-[1.5] text-ink/80"
+        className="mt-1.5 space-y-1.5 rounded-xl px-4 py-3 text-[14px] leading-[1.6] text-ink/80"
         style={{ background: '#F4F4F6' }}
       >
         {splitGuidance(g.text, g.lang).map((item, i) => (
@@ -196,8 +196,8 @@ function SafetyBlock({ s }: { s: Safety }) {
   const t = T[s.lang];
   const body = s.text.replace(/^(安全提醒：|Security reminder:\s*)/, '');
   return (
-    <div className="flex gap-2 rounded-xl px-4 py-3 text-[13px] leading-[1.5]" style={{ background: 'rgba(232,131,58,0.08)' }}>
-      <span aria-hidden className="mt-[3px] flex h-3.5 w-3.5 flex-none items-center justify-center rounded-full text-[10px] font-bold text-white" style={{ background: '#E8833A' }}>
+    <div className="flex gap-2 rounded-xl px-4 py-3 text-[14px] leading-[1.6]" style={{ background: 'rgba(232,131,58,0.08)' }}>
+      <span aria-hidden className="mt-[4px] flex h-3.5 w-3.5 flex-none items-center justify-center rounded-full text-[10px] font-bold text-white" style={{ background: '#E8833A' }}>
         !
       </span>
       <p className="text-ink/80">
@@ -254,7 +254,7 @@ export function ResponseCard({
       aria-label={label}
       // 宽度按卡片类型：冲突对照表 736，其余状态卡 420
       style={{ width: conflict ? CARD_W.wide : CARD_W.default, maxWidth: '100%' }}
-      className="rounded-2xl rounded-tl-md bg-white p-4 shadow-[0_0_0_1px_rgba(29,29,31,0.08),0px_2px_4px_0px_rgba(83,82,117,0.06)]"
+      className="rounded-2xl rounded-tl-md bg-white p-4 shadow-[0_0_0_1px_rgba(29,29,31,0.10),0_2px_6px_rgba(29,29,31,0.04)]"
     >
       {/* 有灰底内容块的卡：图标只跟标题放在一行，描述和下面所有内容共用卡片左边缘。
           （短状态卡才让描述缩进对齐标题，见 TicketCard） */}
@@ -264,7 +264,7 @@ export function ResponseCard({
         <h3 className="min-w-0 flex-1 text-[16px] font-semibold leading-[1.3] text-ink">{title}</h3>
       </div>
       {answer.trim() && (
-        <p className="mt-1 whitespace-pre-wrap break-words text-[13px] leading-[1.5] text-ink/65">
+        <p className="mt-1.5 whitespace-pre-wrap break-words text-[14px] leading-[1.6] text-ink/80">
           {answer.trim().replace(/\*\*/g, '')}
         </p>
       )}
@@ -278,7 +278,7 @@ export function ResponseCard({
           guidanceIsTitle ? (
             <ol
               key={g.issue}
-              className="space-y-1.5 rounded-xl px-4 py-3 text-[13px] leading-[1.5] text-ink/80"
+              className="space-y-1.5 rounded-xl px-4 py-3 text-[14px] leading-[1.6] text-ink/80"
               style={{ background: '#F4F4F6' }}
             >
               {splitGuidance(g.text, g.lang).map((item, i) => (

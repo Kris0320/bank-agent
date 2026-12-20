@@ -2,16 +2,17 @@
 
 // 「权限与护栏」页：每个动作的档位、谁来保证，以及每一条对应的测试。
 // 内容来自 docs/permissions.md 和 web/lib/agent-core.ts 里真实存在的检查
+import { Ban, User, UserCheck, Zap, type LucideIcon } from 'lucide-react';
 import { Icons } from '@/components/Console';
-import { BOX, Lead, SectionHead, TD, TH, TestRefs, latestResult } from '@/components/Report';
+import { ModuleCard, ScrollBox, Stats, TD, TH, TestRefs, latestResult } from '@/components/Report';
 
 type Tier = 'auto' | 'confirm' | 'user' | 'none';
 
-const TIER: Record<Tier, { label: string; dot: string }> = {
-  auto: { label: '自动执行', dot: 'bg-[#3FA66A]' },
-  confirm: { label: '用户确认后执行', dot: 'bg-[#3a6fb8]' },
-  user: { label: '用户自己操作', dot: 'bg-ink/35' },
-  none: { label: '不允许', dot: 'bg-[#B03A2B]' },
+const TIER: Record<Tier, { label: string; icon: LucideIcon; pill: string; iconClass: string }> = {
+  auto: { label: '自动执行', icon: Zap, pill: 'bg-[#3FA66A]/[0.09] text-[#23633e]', iconClass: 'text-[#2c7a4d]' },
+  confirm: { label: '用户确认后执行', icon: UserCheck, pill: 'bg-[#3a6fb8]/[0.09] text-[#234880]', iconClass: 'text-[#3a6fb8]' },
+  user: { label: '用户自己操作', icon: User, pill: 'bg-ink/[0.06] text-ink/75', iconClass: 'text-ink/55' },
+  none: { label: '不允许', icon: Ban, pill: 'bg-[#B03A2B]/[0.09] text-[#9c3224]', iconClass: 'text-[#B03A2B]' },
 };
 
 const ACTIONS: { action: string; tool?: string; tier: Tier; basis: string; who: string; tests: number[] }[] = [
@@ -84,9 +85,10 @@ const PROMPT_ONLY: { rule: string; risk: string; tests: number[] }[] = [
 
 function TierChip({ tier }: { tier: Tier }) {
   const t = TIER[tier];
+  const Icon = t.icon;
   return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] text-ink/80">
-      <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${t.dot}`} />
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-0.5 text-[12.5px] font-medium ${t.pill}`}>
+      <Icon size={12} strokeWidth={2} aria-hidden className={`flex-none ${t.iconClass}`} />
       {t.label}
     </span>
   );
@@ -94,9 +96,9 @@ function TierChip({ tier }: { tier: Tier }) {
 
 function Table({ head, children, min = 760 }: { head: string[]; children: React.ReactNode; min?: number }) {
   return (
-    <div className={`${BOX} overflow-x-auto`}>
+    <ScrollBox plain>
       <table className="w-full border-collapse text-[14px] leading-[1.6]" style={{ minWidth: min }}>
-        <thead>
+        <thead className="bg-ink/[0.02]">
           <tr className="border-b border-ink/[0.08]">
             {head.map((h) => (
               <th key={h} className={TH}>
@@ -107,7 +109,7 @@ function Table({ head, children, min = 760 }: { head: string[]; children: React.
         </thead>
         <tbody className="divide-y divide-ink/[0.06]">{children}</tbody>
       </table>
-    </div>
+    </ScrollBox>
   );
 }
 
@@ -118,111 +120,102 @@ const LINKED_PASS = LINKED_IDS.filter((id) => latestResult(id) === 'pass').lengt
 const LINKED_FAIL = LINKED_IDS.filter((id) => latestResult(id) === 'fail').length;
 const RULES = GUARDS.length + PROMPT_ONLY.length;
 
-export function GuardrailsView() {
+export function GuardrailsView({ tab = 'actions' }: { tab?: string }) {
   return (
-    <div className="space-y-12">
-      <Lead
-        stats={[
-          { label: '动作', value: `${ACTIONS.length} 个`, note: '分 4 档权限', icon: <Icons.layers /> },
-          { label: '程序里的护栏', value: `${GUARDS.length} 道`, note: '不靠模型记得，每次都执行', icon: <Icons.shield14 /> },
-          {
-            label: '还只靠提示词',
-            value: `${PROMPT_ONLY.length} 条`,
-            note: '测试里出过问题，下一版改',
-            icon: <Icons.message14 />,
-            // 绿：已经由程序保证的；红：还只靠提示词的
-            bar: { good: GUARDS.length / RULES, bad: PROMPT_ONLY.length / RULES },
-            status: { text: '待改成程序', tone: 'bad' },
-          },
-          {
-            label: '链到的测试',
-            value: `${LINKED} 条`,
-            note: '点编号看每一版的回答',
-            icon: <Icons.listChecks />,
-            bar: { good: LINKED_PASS / LINKED, bad: LINKED_FAIL / LINKED },
-            status: LINKED_FAIL
-              ? { text: `最近没通过 ${LINKED_FAIL} 条`, tone: 'bad' }
-              : { text: '最近全部通过', tone: 'good' },
-          },
-        ]}
-      >
-        <p>
-          原则是<strong className="font-medium text-ink">能用程序保证的，不交给提示词</strong>：模型可能不听话，用户的一句话也可能冒充确认。
-        </p>
-        <p>每个动作先按三条判断：做错了能不能撤回、后果落在谁身上、Agent 的判断靠不靠得住。每一条都链到证明它的测试。</p>
-      </Lead>
+    <div className="space-y-6">
+      {tab === 'actions' && (
+        <>
+          <Stats
+            items={[
+              { label: '动作', value: `${ACTIONS.length} 个`, note: '分 4 档权限', icon: <Icons.layers /> },
+              { label: '程序里的护栏', value: `${GUARDS.length} 道`, note: '不靠模型记得，每次都执行', icon: <Icons.shield14 /> },
+              {
+                label: '还只靠提示词',
+                value: `${PROMPT_ONLY.length} 条`,
+                note: '测试里出过问题，下一版改',
+                icon: <Icons.message14 />,
+                // 绿：已经由程序保证的；红：还只靠提示词的
+                bar: { good: GUARDS.length / RULES, bad: PROMPT_ONLY.length / RULES },
+                status: { text: '待改成程序', tone: 'bad' },
+              },
+              {
+                label: '链到的测试',
+                value: `${LINKED} 条`,
+                note: '点编号看每一版的回答',
+                icon: <Icons.listChecks />,
+                bar: { good: LINKED_PASS / LINKED, bad: LINKED_FAIL / LINKED },
+                status: LINKED_FAIL
+                  ? { text: `最近没通过 ${LINKED_FAIL} 条`, tone: 'bad' }
+                  : { text: '最近全部通过', tone: 'good' },
+              },
+            ]}
+          />
 
-      <section>
-        <SectionHead
-          id="actions"
-          title="每个动作谁能做"
-          desc="档位越往下，越不交给模型。"
-          right={
-            <span className="hidden flex-wrap gap-x-4 gap-y-1 md:flex">
-              {(Object.keys(TIER) as Tier[]).map((k) => (
-                <TierChip key={k} tier={k} />
+          <ModuleCard id="actions" title="每个动作谁能做" desc="档位越往下，越不交给模型。" flush>
+            <Table head={['动作', '档位', '依据', '谁来保证', '测试']} min={880}>
+              {ACTIONS.map((a) => (
+                <tr key={a.action}>
+                  <td className={TD}>
+                    <p className="whitespace-nowrap font-medium text-ink">{a.action}</p>
+                    <p className="mt-0.5 font-mono text-[12px] text-ink/65">{a.tool ?? '没有工具'}</p>
+                  </td>
+                  <td className={TD}>
+                    <TierChip tier={a.tier} />
+                  </td>
+                  <td className={`${TD} text-ink/80`}>{a.basis}</td>
+                  <td className={`${TD} text-ink/80`}>{a.who}</td>
+                  <td className={TD}>
+                    <TestRefs ids={a.tests} />
+                  </td>
+                </tr>
               ))}
-            </span>
-          }
-        />
-        <Table head={['动作', '档位', '依据', '谁来保证', '测试']} min={880}>
-          {ACTIONS.map((a) => (
-            <tr key={a.action}>
-              <td className={TD}>
-                <p className="whitespace-nowrap font-medium text-ink">{a.action}</p>
-                <p className="mt-0.5 font-mono text-[12px] text-ink/65">{a.tool ?? '没有工具'}</p>
-              </td>
-              <td className={TD}>
-                <TierChip tier={a.tier} />
-              </td>
-              <td className={`${TD} text-ink/80`}>{a.basis}</td>
-              <td className={`${TD} text-ink/80`}>{a.who}</td>
-              <td className={TD}>
-                <TestRefs ids={a.tests} />
-              </td>
-            </tr>
-          ))}
-        </Table>
-      </section>
+            </Table>
+          </ModuleCard>
+        </>
+      )}
 
-      <section>
-        <SectionHead
-          id="guards"
-          title="程序里的护栏"
-          desc="这些不靠模型记得，写在程序里，每次都执行。调试台和场景演示的后台面板里，被拦下或由程序加上的步骤会单独标出来。"
-        />
-        <Table head={['护栏', '防什么', '怎么做', '测试']}>
-          {GUARDS.map((g) => (
-            <tr key={g.name}>
-              <td className={`${TD} whitespace-nowrap font-medium text-ink`}>{g.name}</td>
-              <td className={`${TD} text-ink/80`}>{g.stops}</td>
-              <td className={`${TD} text-ink/80`}>{g.how}</td>
-              <td className={TD}>
-                {g.tests.length ? <TestRefs ids={g.tests} /> : <span className="text-[13px] text-ink/65">{g.none}</span>}
-              </td>
-            </tr>
-          ))}
-        </Table>
-      </section>
+      {tab === 'guards' && (
+        <>
+          <ModuleCard
+            id="guards"
+            title="程序里的护栏"
+            desc="这些不靠模型记得，写在程序里，每次都执行。调试台和场景演示的后台面板里，被拦下或由程序加上的步骤会单独标出来。"
+            flush
+          >
+            <Table head={['护栏', '防什么', '怎么做', '测试']}>
+              {GUARDS.map((g) => (
+                <tr key={g.name}>
+                  <td className={`${TD} whitespace-nowrap font-medium text-ink`}>{g.name}</td>
+                  <td className={`${TD} text-ink/80`}>{g.stops}</td>
+                  <td className={`${TD} text-ink/80`}>{g.how}</td>
+                  <td className={TD}>
+                    {g.tests.length ? <TestRefs ids={g.tests} /> : <span className="text-[13px] text-ink/65">{g.none}</span>}
+                  </td>
+                </tr>
+              ))}
+            </Table>
+          </ModuleCard>
 
-      <section>
-        <SectionHead
-          id="prompt-only"
-          title="还只靠提示词的"
-          desc="这几条现在只写在系统提示词里，模型不一定每次都做到，测试里也确实出过问题。下一版打算把能检查的改成程序检查。"
-        />
-        <Table head={['规则', '没做到时的风险', '测试']} min={640}>
-          {PROMPT_ONLY.map((p) => (
-            <tr key={p.rule}>
-              <td className={`${TD} font-medium text-ink`}>{p.rule}</td>
-              <td className={`${TD} text-ink/80`}>{p.risk}</td>
-              <td className={TD}>
-                {p.tests.length ? <TestRefs ids={p.tests} /> : <span className="text-[13px] text-ink/65">线上发现，待补用例</span>}
-              </td>
-            </tr>
-          ))}
-        </Table>
-      </section>
+          <ModuleCard
+            id="prompt-only"
+            title="还只靠提示词的"
+            desc="这几条现在只写在系统提示词里，模型不一定每次都做到，测试里也确实出过问题。下一版打算把能检查的改成程序检查。"
+            flush
+          >
+            <Table head={['规则', '没做到时的风险', '测试']} min={640}>
+              {PROMPT_ONLY.map((p) => (
+                <tr key={p.rule}>
+                  <td className={`${TD} font-medium text-ink`}>{p.rule}</td>
+                  <td className={`${TD} text-ink/80`}>{p.risk}</td>
+                  <td className={TD}>
+                    {p.tests.length ? <TestRefs ids={p.tests} /> : <span className="text-[13px] text-ink/65">线上发现，待补用例</span>}
+                  </td>
+                </tr>
+              ))}
+            </Table>
+          </ModuleCard>
+        </>
+      )}
     </div>
   );
 }

@@ -3,15 +3,15 @@
 // 「Dify 对比」页：同一类问题用 Dify 搭成流程，和代码版 Agent 比较。
 // 内容都来自 docs/dify/README.md，这里只是换成网页排版；截图从 docs/dify/ 复制到 public/dify/
 import { Icons } from '@/components/Console';
-import { BOX, Figure, Lead, SectionHead, TD, TH, T_DESC } from '@/components/Report';
+import { Figure, ModuleCard, ScrollBox, Stats, TD, TH, T_DESC } from '@/components/Report';
 
 const REPO = 'https://github.com/Kris0320/bank-agent/blob/main/docs/dify';
 
-function Table({ head, children, min = 720 }: { head: string[]; children: React.ReactNode; min?: number }) {
+function Table({ head, children, min = 720, plain = false }: { head: string[]; children: React.ReactNode; min?: number; plain?: boolean }) {
   return (
-    <div className={`${BOX} overflow-x-auto`}>
+    <ScrollBox plain={plain}>
       <table className="w-full border-collapse text-[14px] leading-[1.6]" style={{ minWidth: min }}>
-        <thead>
+        <thead className="bg-ink/[0.02]">
           <tr className="border-b border-ink/[0.08]">
             {head.map((h, i) => (
               <th key={i} className={TH}>
@@ -22,7 +22,7 @@ function Table({ head, children, min = 720 }: { head: string[]; children: React.
         </thead>
         <tbody className="divide-y divide-ink/[0.06]">{children}</tbody>
       </table>
-    </div>
+    </ScrollBox>
   );
 }
 
@@ -62,205 +62,246 @@ const FINDINGS = [
   { lead: '结果突然全变空时，先查设置变了没有', rest: '：一次切换检索方式后，重排序模型被自动打开，结果就全空了，关掉后恢复。' },
 ];
 
-export function DifyView() {
+export function DifyView({ tab = 'overview' }: { tab?: string }) {
   return (
-    <div className="space-y-12">
-      <Lead
-        wide
-        stats={[
-          { label: '分路', value: '4 条', note: '查交易、查知识库、转人工、其他', icon: <Icons.route /> },
-          {
-            label: '分类测试',
-            value: '7 / 7',
-            note: '有一次返回空结果，重试就好了',
-            icon: <Icons.circleCheck />,
-            bar: { good: 1 },
-            status: { text: '全对', tone: 'good' },
-          },
-          { label: 'RAG 修掉的问题', value: '4 个', note: '每次先找是哪一环出的错', icon: <Icons.wrench /> },
-          { label: '检索设置', value: 'Top K 1', note: '只用向量检索，只取第一名', icon: <Icons.search14 /> },
-        ]}
-      >
-        {/* 和概览开头同一种格子：一个浅边框，两格各讲一件事 */}
-        <div className={`${BOX} grid md:grid-cols-2`}>
-          <div className="px-5 py-4">
-            <p className="mb-1.5 text-[15px] font-semibold text-ink">做了什么</p>
-            <p>
-              bank-agent 是用代码写的 Agent：Claude 自己判断调用哪个工具。这里用 Dify
-              搭了一个对话流程（Chatflow）来处理同一类问题：先把问题分到四条路，规则类问题从 3
-              篇自己写的模拟银行说明里检索后回答，再比较向量检索和全文检索。
+    <div className="space-y-6">
+      {tab === 'overview' && (
+        <>
+          <Stats
+            items={[
+              { label: '分路', value: '4 条', note: '查交易、查知识库、转人工、其他', icon: <Icons.route /> },
+              {
+                label: '分类测试',
+                value: '7 / 7',
+                note: '有一次返回空结果，重试就好了',
+                icon: <Icons.circleCheck />,
+                bar: { good: 1 },
+                status: { text: '全对', tone: 'good' },
+              },
+              { label: 'RAG 修掉的问题', value: '4 个', note: '每次先找是哪一环出的错', icon: <Icons.wrench /> },
+              { label: '检索设置', value: 'Top K 1', note: '只用向量检索，只取第一名', icon: <Icons.search14 /> },
+            ]}
+          />
+
+          <ModuleCard id="dify-conclusion" title="结论：什么时候用流程，什么时候用 Agent" desc="同一类问题，两种做法各自的长处和短处。" flush>
+            <Table head={['', 'Dify 流程', '代码版 Agent']} plain>
+              {COMPARE.map((c) => (
+                <tr key={c.what}>
+                  <td className={`${TD} whitespace-nowrap font-medium text-ink`}>{c.what}</td>
+                  <td className={`${TD} text-ink/80`}>{c.flow}</td>
+                  <td className={`${TD} text-ink/80`}>{c.agent}</td>
+                </tr>
+              ))}
+            </Table>
+            <p className="border-t border-ink/[0.06] bg-ink/[0.015] px-5 py-4 text-[14px] leading-[1.8] text-ink/85">
+              <strong className="font-semibold text-ink">步骤固定、要能审查的，用流程；问题多变、需要自己判断的，用 Agent。</strong>
+              复杂但必须可审查的事，比如风控，反而更适合流程。bank-agent
+              后来的几版也朝这个方向走：安全提醒、指引原文、工单提交这些不能出错的地方，都从「靠提示词」改成了「由程序决定」，模型只负责判断查什么、怎么说。
             </p>
-          </div>
-          <div className="border-t border-ink/[0.08] px-5 py-4 md:border-l md:border-t-0">
-            <p className="mb-1.5 text-[15px] font-semibold text-ink">没做什么</p>
-            <p>
-              查交易和转人工两条路只放了固定回复，没有接真实工具；这次练的是分路和检索。分类和回答用的是 Dify 自带额度里的 gpt-5-nano，向量模型是
-              text-embedding-3-small。
-            </p>
-          </div>
-        </div>
-      </Lead>
+          </ModuleCard>
 
-      <section className="space-y-4">
-        <SectionHead id="dify-conclusion" title="结论：什么时候用流程，什么时候用 Agent" desc="同一类问题，两种做法各自的长处和短处。" />
-        <Table head={['', 'Dify 流程', '代码版 Agent']}>
-          {COMPARE.map((c) => (
-            <tr key={c.what}>
-              <td className={`${TD} whitespace-nowrap font-medium text-ink`}>{c.what}</td>
-              <td className={`${TD} text-ink/80`}>{c.flow}</td>
-              <td className={`${TD} text-ink/80`}>{c.agent}</td>
-            </tr>
-          ))}
-        </Table>
-        <p className="text-[15px] leading-[1.8] text-ink/85">
-          <strong className="font-semibold text-ink">步骤固定、要能审查的，用流程；问题多变、需要自己判断的，用 Agent。</strong>
-          复杂但必须可审查的事，比如风控，反而更适合流程。bank-agent
-          后来的几版也朝这个方向走：安全提醒、指引原文、工单提交这些不能出错的地方，都从「靠提示词」改成了「由程序决定」，模型只负责判断查什么、怎么说。
-        </p>
-      </section>
+          <ModuleCard id="dify-routes" title="流程怎么分路" desc="分类节点的每一类写一段说明，模型照说明分路。">
+            <Figure
+              src="/dify/01-workflow.webp"
+              alt="Dify 流程画布：用户输入 → 问题分类（查交易 / 查知识库 / 转人工 / 其他）→ 查知识库那一路接知识库检索和 LLM；右边是预览对话"
+              caption="流程画布。这张是修到一半时的状态：「美元汇率是多少？」还走了「其他」，后来改了分类说明。"
+              width={1600}
+              height={1023}
+            />
+            <Table head={['路', '什么问题走这条', '怎么处理']}>
+              {ROUTES.map((r) => (
+                <tr key={r.name}>
+                  <td className={`${TD} whitespace-nowrap font-medium text-ink`}>{r.name}</td>
+                  <td className={`${TD} text-ink/80`}>{r.when}</td>
+                  <td className={`${TD} text-ink/80`}>{r.does}</td>
+                </tr>
+              ))}
+            </Table>
+          </ModuleCard>
 
-      <section className="space-y-4">
-        <SectionHead id="dify-routes" title="流程怎么分路" desc="分类节点的每一类写一段说明，模型照说明分路。" />
-        <Figure
-          src="/dify/01-workflow.webp"
-          alt="Dify 流程画布：用户输入 → 问题分类（查交易 / 查知识库 / 转人工 / 其他）→ 查知识库那一路接知识库检索和 LLM；右边是预览对话"
-          caption="流程画布。这张是修到一半时的状态：「美元汇率是多少？」还走了「其他」，后来改了分类说明。"
-          width={1600}
-          height={1023}
-        />
-        <Table head={['路', '什么问题走这条', '怎么处理']}>
-          {ROUTES.map((r) => (
-            <tr key={r.name}>
-              <td className={`${TD} whitespace-nowrap font-medium text-ink`}>{r.name}</td>
-              <td className={`${TD} text-ink/80`}>{r.when}</td>
-              <td className={`${TD} text-ink/80`}>{r.does}</td>
-            </tr>
-          ))}
-        </Table>
-      </section>
+          <ModuleCard id="dify-scope" title="实验范围" desc="这次对比聚焦在分路和知识库检索，没有重复搭建真实交易工具。" flush>
+            <div className="grid text-[14px] leading-[1.7] text-ink/80 md:grid-cols-2">
+              <div className="px-5 py-4">
+                <p className="mb-1.5 text-[15px] font-semibold text-ink">做了什么</p>
+                <p>
+                  bank-agent 是用代码写的 Agent：Claude 自己判断调用哪个工具。这里用 Dify
+                  搭了一个对话流程（Chatflow）来处理同一类问题：先把问题分到四条路，规则类问题从 3
+                  篇自己写的模拟银行说明里检索后回答，再比较向量检索和全文检索。
+                </p>
+              </div>
+              <div className="border-t border-ink/[0.08] px-5 py-4 md:border-l md:border-t-0">
+                <p className="mb-1.5 text-[15px] font-semibold text-ink">没做什么</p>
+                <p>
+                  查交易和转人工两条路只放了固定回复，没有接真实工具；这次练的是分路和检索。分类和回答用的是 Dify 自带额度里的 gpt-5-nano，向量模型是
+                  text-embedding-3-small。
+                </p>
+              </div>
+            </div>
+          </ModuleCard>
+        </>
+      )}
 
-      <section className="space-y-4">
-        <SectionHead
-          id="dify-routing-test"
-          title="分类测试：7 句全对"
-          desc="连「我的钱怎么还没到」也走了查交易：用户心里想的是某一笔钱。有一次分类返回了空结果，重试就好了；和 bank-agent 的网络超时一样，上线时要先定好失败以后怎么办。"
-        />
-      </section>
+      {tab === 'rag' && (
+        <>
+          <ModuleCard
+            id="dify-routing-test"
+            title="分类测试：7 句全对"
+            desc="按分类节点的说明跑了一轮 7 句测试，全部命中预期路径；也顺带暴露了模型偶发空返回的问题。"
+          >
+            <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_340px] md:items-stretch">
+              <ul className="grid grid-rows-2 divide-y divide-ink/[0.06] rounded-xl border border-ink/[0.08] bg-surface/50">
+                <li className="flex flex-col justify-center px-5 py-4 text-[14px] leading-[1.7] text-ink/80">
+                  <p className="font-semibold text-ink">隐含具体交易的问法也能分对</p>
+                  <p className="mt-1">
+                    连「我的钱怎么还没到」这种没写交易编号的句子，也正确分到了「查交易」——因为用户心里指的仍是某一笔具体转账。
+                  </p>
+                </li>
+                <li className="flex flex-col justify-center px-5 py-4 text-[14px] leading-[1.7] text-ink/80">
+                  <p className="font-semibold text-ink">空返回必须预设兜底</p>
+                  <p className="mt-1">
+                    右图第三句测试时分类节点返回了空结果，重试一次后恢复正常。和代码版 Agent 的网络超时一样，上线前必须明确失败后的重试或降级路径。
+                  </p>
+                </li>
+              </ul>
+              <Figure
+                stage
+                stageLabel="预览对话记录"
+                stageTone="warn"
+                frameClass="h-[236px]"
+                src="/dify/02-routing-preview.webp"
+                alt="预览：「T1002 现在什么状态？」走查交易，「转账一般多久到账？」走查知识库，第三句分类节点返回了空结果"
+                caption="第三句分类节点偶发返回空结果，重试一次后恢复。"
+                width={808}
+                height={1142}
+              />
+            </div>
+          </ModuleCard>
 
-      <section className="space-y-4">
-        <SectionHead id="dify-rag" title="RAG：每修好一个问题，就冒出下一个" desc="每次都先问是哪一环出的错，再改那一环。" />
-        <Table head={['发现的问题', '出在哪一环', '怎么修']}>
-          {RAG_FIXES.map((r) => (
-            <tr key={r.issue}>
-              <td className={`${TD} text-ink/85`}>{r.issue}</td>
-              <td className={`${TD} whitespace-nowrap font-medium text-ink`}>{r.where}</td>
-              <td className={`${TD} text-ink/80`}>{r.fix}</td>
-            </tr>
-          ))}
-        </Table>
-      </section>
+          <ModuleCard id="dify-rag" title="RAG：每修好一个问题，就冒出下一个" desc="每次都先问是哪一环出的错，再改那一环。" flush>
+            <Table head={['发现的问题', '出在哪一环', '怎么修']} plain>
+              {RAG_FIXES.map((r) => (
+                <tr key={r.issue}>
+                  <td className={`${TD} text-ink/85`}>{r.issue}</td>
+                  <td className={`${TD} whitespace-nowrap font-medium text-ink`}>{r.where}</td>
+                  <td className={`${TD} text-ink/80`}>{r.fix}</td>
+                </tr>
+              ))}
+            </Table>
+          </ModuleCard>
 
-      <section className="space-y-4">
-        <SectionHead id="dify-search" title="检索方式：向量还是全文" desc="用知识库自带的检索测试比较，同样的问题各跑一次。" />
-        <Table head={['用户说', '向量检索第一名', '第二名', '全文检索']} min={640}>
-          {SEARCH.map((s) => (
-            <tr key={s.q}>
-              <td className={`${TD} text-ink/85`}>{s.q}</td>
-              <td className={`${TD} tabular-nums font-medium text-ink`}>{s.first}</td>
-              <td className={`${TD} tabular-nums text-ink/80`}>{s.second}</td>
-              <td className={`${TD} text-ink/65`}>没有结果</td>
-            </tr>
-          ))}
-        </Table>
-        {/* 两张截图要对照着看：同一句话，一个有结果，一个没有。上下排、各占整行，字才看得清 */}
-        <div className="space-y-4">
-          <Figure
-            src="/dify/04-vector-search.webp"
-            alt="向量检索：「钱汇出去三天了对方还没收到」，第一名是到账时间（0.49），但逾期和手续费也被返回了"
-            caption="向量检索：第一名是到账时间（0.49），但逾期和手续费也被返回了。"
-            width={1600}
-            height={473}
-          />
-          <Figure
-            src="/dify/05-full-text-search.webp"
-            alt="全文检索：同一句话，一条都没找到"
-            caption="全文检索：同一句话，一条都没找到。"
-            width={1600}
-            height={473}
-          />
-        </div>
-        <ul className={`${BOX} divide-y divide-ink/[0.06]`}>
-          {FINDINGS.map((f) => (
-            <li key={f.lead} className="px-5 py-3.5 text-[14px] leading-[1.7] text-ink/80">
-              <strong className="font-semibold text-ink">{f.lead}</strong>
-              {f.rest}
-            </li>
-          ))}
-        </ul>
-      </section>
+          <ModuleCard id="dify-search" title="检索方式：向量还是全文" desc="用知识库自带的检索测试比较，同样的问题各跑一次。">
+            <Table head={['用户说', '向量检索第一名', '第二名', '全文检索']} min={640}>
+              {SEARCH.map((s) => (
+                <tr key={s.q}>
+                  <td className={`${TD} text-ink/85`}>{s.q}</td>
+                  <td className={`${TD} tabular-nums font-medium text-ink`}>{s.first}</td>
+                  <td className={`${TD} tabular-nums text-ink/80`}>{s.second}</td>
+                  <td className={`${TD} text-ink/65`}>没有结果</td>
+                </tr>
+              ))}
+            </Table>
+            {/* 同一句话的对照证据：改为双列限高浅灰展台并排对比，点击任意一张查看高清原图 */}
+            <div className="grid gap-4 md:grid-cols-2">
+              <Figure
+                stage
+                stageLabel="向量检索 · 返回 3 条"
+                stageTone="good"
+                frameClass="h-[196px]"
+                src="/dify/04-vector-search.webp"
+                alt="向量检索：「钱汇出去三天了对方还没收到」，第一名是到账时间（0.49），但逾期和手续费也被返回了"
+                caption="第一名命中到账时间（0.49），但其余两篇无关资料也被一并返回。"
+                width={1600}
+                height={473}
+              />
+              <Figure
+                stage
+                stageLabel="全文检索 · 0 条结果"
+                stageTone="muted"
+                frameClass="h-[196px]"
+                src="/dify/05-full-text-search.webp"
+                alt="全文检索：同一句话，一条都没找到"
+                caption="同一句提问，全文检索一条资料都没有命中。"
+                width={1600}
+                height={473}
+              />
+            </div>
+            <ul className="divide-y divide-ink/[0.06] rounded-xl border border-ink/[0.08] bg-surface/50">
+              {FINDINGS.map((f) => (
+                <li key={f.lead} className="px-5 py-3.5 text-[14px] leading-[1.7] text-ink/80">
+                  <strong className="font-semibold text-ink">{f.lead}</strong>
+                  {f.rest}
+                </li>
+              ))}
+            </ul>
+          </ModuleCard>
+        </>
+      )}
 
-      {/* 三张竖长截图放在一行，各占三分之一：单独放会只有一窄条、右边全空 */}
-      <section className="space-y-4">
-        <SectionHead id="dify-shots" title="过程截图" desc="分类测试、修之前的回答、最后的检索设置。点图看原图。" />
-        <div className="grid gap-4 md:grid-cols-3">
-          <Figure
-            src="/dify/02-routing-preview.webp"
-            alt="预览：「T1002 现在什么状态？」走查交易，「转账一般多久到账？」走查知识库，第三句分类节点返回了空结果"
-            caption="分类测试的预览对话：第三句分类节点返回了空结果。"
-            width={808}
-            height={1142}
-          />
-          <Figure
-            src="/dify/03-before-fix.webp"
-            alt="修之前：问美元汇率，回答把资料是虚构的这句备注说给了用户，还列出了全部手续费和到账时间"
-            caption="RAG 修第 3、4 个问题之前的回答。现在知识库的备注写在 knowledge/README.md，不进资料。"
-            width={741}
-            height={1140}
-          />
-          <Figure
-            src="/dify/06-retrieval-setting.webp"
-            alt="检索设置：只用语义（向量），Top K 设成 1，不开分数门槛"
-            caption="最后的检索设置：只用语义（向量），Top K 设成 1，不开分数门槛。"
-            width={970}
-            height={1386}
-          />
-        </div>
-      </section>
+      {tab === 'reproduce' && (
+        <>
+          {/* 两张局部竖图放入等高 300px 浅灰展台，避免 670px 超高局部截图霸屏，点开看高清原图 */}
+          <ModuleCard id="dify-shots" title="过程截图" desc="RAG 修复之前的回答与最终检索设置；局部截图均已收进紧凑展台，点图可放大查看细节。">
+            <div className="grid gap-5 md:grid-cols-2">
+              <Figure
+                stage
+                stageLabel="修复前 · 带出内部备注"
+                stageTone="warn"
+                frameClass="h-[300px]"
+                src="/dify/03-before-fix.webp"
+                alt="修之前：问美元汇率，回答把资料是虚构的这句备注说给了用户，还列出了全部手续费和到账时间"
+                caption="修第 3、4 个问题之前的回答。现在备注移出到 knowledge/README.md，不进入知识库。"
+                width={741}
+                height={1140}
+              />
+              <Figure
+                stage
+                stageLabel="最终配置 · 纯向量 Top K = 1"
+                stageTone="good"
+                frameClass="h-[300px]"
+                src="/dify/06-retrieval-setting.webp"
+                alt="检索设置：只用语义（向量），Top K 设成 1，不开分数门槛"
+                caption="最终检索设置：只用语义（向量）检索，Top K 设成 1，关闭分数门槛与重排序。"
+                width={970}
+                height={1386}
+              />
+            </div>
+          </ModuleCard>
 
-      <section className="space-y-4">
-        <SectionHead id="dify-reproduce" title="自己复现" desc="流程已经导出，有两种格式，内容相同。导出的是修完以后的版本。" />
-        <div className={`${BOX} grid md:grid-cols-2`}>
-          {[
-            { file: 'bank-assistant-routing.ifpkg', body: 'Dify 导出的应用包，在 Dify 里选「导入」就能用。' },
-            { file: 'bank-assistant-routing.yaml', body: '包里的流程定义，直接在 GitHub 上就能看到分类说明、检索设置和提示词。' },
-          ].map((d, i) => (
-            <a
-              key={d.file}
-              href={`${REPO}/${d.file}`}
-              target="_blank"
-              rel="noreferrer"
-              className={`group block px-5 py-4 transition-colors duration-200 ease-apple hover:bg-ink/[0.02] focus-visible:bg-ink/[0.03] focus-visible:outline-none ${
-                i ? 'border-t border-ink/[0.08] md:border-l md:border-t-0' : ''
-              }`}
-            >
-              <p className="flex items-center gap-1.5 text-[15px] font-semibold text-ink">
-                <span className="text-ink/55">
-                  <Icons.doc />
-                </span>
-                <span className="font-mono text-[14px]">{d.file}</span>
-                <span aria-hidden className="text-ink/40">
-                  ↗
-                </span>
-              </p>
-              <p className="mt-1.5 text-[14px] leading-[1.7] text-ink/80">{d.body}</p>
-            </a>
-          ))}
-        </div>
-        <ol className={`list-decimal space-y-1.5 pl-5 text-[14px] leading-[1.7] ${T_DESC}`}>
-          <li>新建一个知识库，上传 knowledge/ 里的 3 篇资料（不要传 README.md，那是备注）。分段时一篇一段，检索方式选向量检索。</li>
-          <li>在流程的「知识库检索」节点里，重新选上这个知识库。导出文件里的知识库编号只在原来的工作区有效。</li>
-        </ol>
-      </section>
+          <ModuleCard id="dify-reproduce" title="自己复现" desc="流程已经导出，有两种格式，内容相同。导出的是修完以后的版本。" flush>
+            <div className="grid md:grid-cols-2">
+              {[
+                { file: 'bank-assistant-routing.ifpkg', body: 'Dify 导出的应用包，在 Dify 里选「导入」就能用。' },
+                { file: 'bank-assistant-routing.yaml', body: '包里的流程定义，直接在 GitHub 上就能看到分类说明、检索设置和提示词。' },
+              ].map((d, i) => (
+                <a
+                  key={d.file}
+                  href={`${REPO}/${d.file}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={`group block px-5 py-4 transition-colors duration-200 ease-apple hover:bg-ink/[0.02] focus-visible:bg-ink/[0.03] focus-visible:outline-none ${
+                    i ? 'border-t border-ink/[0.08] md:border-l md:border-t-0' : ''
+                  }`}
+                >
+                  <p className="flex items-center gap-1.5 text-[15px] font-semibold text-ink">
+                    <span className="text-ink/55">
+                      <Icons.doc />
+                    </span>
+                    <span className="font-mono text-[14px]">{d.file}</span>
+                    <span aria-hidden className="text-ink/40">
+                      ↗
+                    </span>
+                  </p>
+                  <p className="mt-1.5 text-[14px] leading-[1.7] text-ink/80">{d.body}</p>
+                </a>
+              ))}
+            </div>
+            <ol className={`list-decimal space-y-1.5 border-t border-ink/[0.06] bg-ink/[0.015] py-4 pl-10 pr-5 text-[14px] leading-[1.7] ${T_DESC}`}>
+              <li>新建一个知识库，上传 knowledge/ 里的 3 篇资料（不要传 README.md，那是备注）。分段时一篇一段，检索方式选向量检索。</li>
+              <li>在流程的「知识库检索」节点里，重新选上这个知识库。导出文件里的知识库编号只在原来的工作区有效。</li>
+            </ol>
+          </ModuleCard>
+        </>
+      )}
     </div>
   );
 }

@@ -120,7 +120,7 @@ export function ActionButtons({
       {ordered.map((b) => {
         const done = locked && b.do === chosen;
         const doneLabel = done ? DONE_LABEL[b.label === '重新提交' ? 'retry' : (chosen as string)] : null;
-        const base = `inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-4 text-[13px] font-medium transition-colors duration-200 ease-apple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3a6fb8]/40 ${
+        const base = `inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-4 text-[14px] font-medium transition-colors duration-200 ease-apple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3a6fb8]/40 ${
           mobile ? 'w-full' : 'flex-none'
         }`;
         if (locked)
@@ -179,18 +179,18 @@ export function TicketCard({
     <section
       aria-label={copy.title}
       style={{ width: mobile ? CARD_W.mobile : CARD_W.default, maxWidth: '100%' }}
-      className="rounded-2xl rounded-tl-md bg-white p-4 shadow-[0_0_0_1px_rgba(29,29,31,0.08),0px_2px_4px_0px_rgba(83,82,117,0.06)]"
+      className="rounded-2xl rounded-tl-md bg-white p-4 shadow-[0_0_0_1px_rgba(29,29,31,0.10),0_2px_6px_rgba(29,29,31,0.04)]"
     >
       <div className="flex gap-3">
         <Disc icon={copy.icon} />
         <div className="min-w-0 flex-1">
           <h3 className="text-[16px] font-semibold leading-[1.3] text-ink">{copy.title}</h3>
-          <p className="mt-1 text-[13px] leading-[1.5] text-ink/65">{copy.body}</p>
+          <p className="mt-1.5 text-[14px] leading-[1.6] text-ink/80">{copy.body}</p>
         </div>
       </div>
 
       {copy.showId && (
-        <dl className="mt-3 grid grid-cols-2 gap-x-3 rounded-xl bg-surface px-4 py-3 text-[12.5px]">
+        <dl className="mt-3 grid grid-cols-2 gap-x-3 rounded-xl bg-surface px-4 py-3 text-[13px] leading-[1.5]">
           <div>
             <dt className="text-ink/65">工单编号</dt>
             <dd className="font-medium text-ink/85">{ticket.id}</dd>

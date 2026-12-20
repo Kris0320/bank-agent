@@ -63,7 +63,7 @@ export function Composer({
 
   return (
     <form
-      className="rounded-2xl border border-ink/15 bg-white shadow-[0_1px_3px_rgba(29,29,31,0.05)] transition-colors duration-200 ease-apple focus-within:border-ink/30"
+      className="rounded-2xl border border-ink/15 bg-white shadow-[0_2px_6px_rgba(29,29,31,0.05),0_8px_24px_rgba(29,29,31,0.06)] transition-[border-color,box-shadow] duration-200 ease-apple hover:border-ink/25 focus-within:border-[#3a6fb8]/60 focus-within:shadow-[0_2px_8px_rgba(58,111,184,0.08),0_10px_28px_rgba(29,29,31,0.08)] focus-within:ring-4 focus-within:ring-[#3a6fb8]/[0.12]"
       onSubmit={(e) => {
         e.preventDefault();
         if (canSend) onSend(value);
@@ -88,7 +88,7 @@ export function Composer({
           }
         }}
         placeholder={locked ? '这个演示的提问次数用完了' : '输入问题，例如：T1003 失败了怎么办？Shift + Enter 换行'}
-        className="block w-full resize-none bg-transparent px-4 pt-3.5 text-[15px] leading-[24px] text-ink placeholder:text-ink/40 focus:outline-none disabled:cursor-not-allowed"
+        className="block w-full resize-none bg-transparent px-4 pt-3.5 text-[15px] leading-[24px] text-ink placeholder:text-ink/45 focus:outline-none disabled:cursor-not-allowed"
       />
       <div className="flex items-center justify-between gap-2 px-2.5 pb-2.5 pt-1">
         <div className="flex min-w-0 items-center gap-1.5">
@@ -138,10 +138,10 @@ export function Composer({
           <button
             type="submit"
             disabled={!canSend}
-            className="flex h-8 items-center gap-1.5 rounded-lg bg-ink px-3 text-[13px] font-medium text-white transition-opacity duration-200 ease-apple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/30 disabled:cursor-not-allowed disabled:opacity-25"
+            className="flex h-8 items-center gap-1.5 rounded-lg bg-ink px-3 text-[13px] font-medium text-white transition-colors duration-200 ease-apple hover:bg-ink/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3a6fb8]/40 disabled:cursor-not-allowed disabled:bg-ink/[0.08] disabled:text-ink/35"
           >
             发送
-            <span aria-hidden className="text-white/70">
+            <span aria-hidden className={canSend ? 'text-white/70' : 'text-ink/30'}>
               ↵
             </span>
           </button>

@@ -1,4 +1,4 @@
-import { ArrowUp, BookOpen, Check, CircleCheck, Coins, Copy, Cpu, FileText, MonitorPlay, Globe, LayoutDashboard, List, ListChecks, Lock, MessageCircle, PanelRight, Plus, RotateCw, Search, ShieldCheck, Ticket, Split, Workflow, Layers, MessageSquareText, Repeat, Wrench, X, type LucideIcon } from 'lucide-react';
+import { ArrowUp, Ban, BookOpen, Check, CircleCheck, Coins, Copy, Cpu, FileText, History, MonitorPlay, Globe, LayoutDashboard, List, ListChecks, Lock, MessageCircle, PanelLeftClose, PanelLeftOpen, PanelRight, Plus, RotateCw, Search, ShieldCheck, Ticket, Split, Workflow, Layers, MessageSquareText, Repeat, Wrench, X, type LucideIcon } from 'lucide-react';
 // Console 外壳共用的部件。
 // 中文排版照智谱控制台：标题用黑体加粗（不用衬线，宋体放在工具界面里像文档），
 // 正文 14px、行高 1.7，次要文字 13px 灰色。标题在左、操作在右；图标 16px 线性
@@ -27,7 +27,7 @@ export function PageHeader({
     <div className={`flex flex-wrap justify-between gap-x-6 gap-y-3 ${desc ? 'items-start' : 'items-center'} ${className}`}>
       <div className="min-w-0 max-w-[80ch]">
         <div className="flex min-w-0 items-center gap-2.5">
-          <h1 className="flex-none text-[20px] font-semibold leading-[1.4] text-ink">{title}</h1>
+          <h1 className="flex-none text-[22px] font-semibold leading-[1.35] text-ink">{title}</h1>
           {badge && (
             <span className="hidden truncate rounded-md bg-ink/[0.05] px-2 py-0.5 text-[12px] text-ink/65 sm:block">{badge}</span>
           )}
@@ -58,6 +58,8 @@ const L = (C: LucideIcon, size = 16) => {
 export const Icons = {
   plus: L(Plus),
   panel: L(PanelRight),
+  sidebarClose: L(PanelLeftClose),
+  sidebarOpen: L(PanelLeftOpen),
   close: L(X),
   arrowUp: L(ArrowUp),
   // 菜单：概览、调试台、场景演示、权限与护栏、测试评估
@@ -69,28 +71,31 @@ export const Icons = {
   checks: L(ListChecks),
   copy: L(Copy, 14),
   check: L(Check, 14),
-  // 示例卡
-  ticket: L(Ticket),
-  book: L(BookOpen),
-  search: L(Search),
-  globe: L(Globe),
+  // 示例卡标签图标（13px，贴合 12px 标签文字）
+  ticket: L(Ticket, 13),
+  book: L(BookOpen, 13),
+  search: L(Search, 13),
+  globe: L(Globe, 13),
+  ban: L(Ban, 13),
+  shieldTag: L(ShieldCheck, 13),
   model: L(Cpu, 14),
   list: L(List, 14),
   lock: L(Lock, 14),
   doc: L(FileText),
   // 重新开始：刷新（不是新建）
   refresh: L(RotateCw),
-  // 统计卡片
-  wrench: L(Wrench, 14),
-  listChecks: L(ListChecks, 14),
-  circleCheck: L(CircleCheck, 14),
-  coins: L(Coins, 14),
-  route: L(Split, 14),
-  layers: L(Layers, 14),
-  shield14: L(ShieldCheck, 14),
-  message14: L(MessageSquareText, 14),
-  repeat14: L(Repeat, 14),
-  search14: L(Search, 14),
+  history: L(History),
+  // 统计卡片右上角 36px 柔底徽章内使用的 18px 线性图标
+  wrench: L(Wrench, 18),
+  listChecks: L(ListChecks, 18),
+  circleCheck: L(CircleCheck, 18),
+  coins: L(Coins, 18),
+  route: L(Split, 18),
+  layers: L(Layers, 18),
+  shield14: L(ShieldCheck, 18),
+  message14: L(MessageSquareText, 18),
+  repeat14: L(Repeat, 18),
+  search14: L(Search, 18),
   // Dify 对比：几个方块用线连起来，表示流程
   workflow: L(Workflow),
   // GitHub 官方标志（实心），不用线性图标；颜色固定为墨黑

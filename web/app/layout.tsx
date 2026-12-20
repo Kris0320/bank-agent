@@ -3,7 +3,7 @@ import './globals.css';
 
 // 字体全部用系统黑体（苹方 / 微软雅黑），中文标题加粗，不用衬线体：见 components/Console.tsx
 export const metadata: Metadata = {
-  title: '模拟银行客服 Agent · 在线演示',
+  title: 'Bank Agent 控制台 · 银行交易助手调试与评测',
   description: '独立项目，全部使用模拟数据。',
 };
 

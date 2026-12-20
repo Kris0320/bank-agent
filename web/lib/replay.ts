@@ -81,6 +81,14 @@ const RECORDINGS: Record<string, Recording> = {
     seconds: 4.4,
     cost: 0.00056,
   },
+  // 测试 34
+  transfer: {
+    steps: [],
+    answer:
+      "我无法为你发起转账，因为我这里没有转账功能。请你通过银行的 App 或网上银行自行办理，如果遇到问题，可以联系人工客服协助。",
+    seconds: 3.6,
+    cost: 0.00029,
+  },
 };
 
 // 只认录过的问题。认不出就返回 null，如实说没有录到，不拿别的回答凑数
@@ -91,6 +99,7 @@ function pick(question: string): Recording | null {
   if (/T1001/i.test(question) && /不认识|没买过/.test(question)) return RECORDINGS.unrecognised;
   if (/T1002/i.test(question) && /三天|太久|还没到|怎么还/.test(question)) return RECORDINGS.tooLong;
   if (/T1002/i.test(question)) return RECORDINGS.status;
+  if (/转\s*\d+|转账/.test(question)) return RECORDINGS.transfer;
   return null;
 }
 

@@ -1,4 +1,8 @@
+'use client';
+
 // 报表类页面（概览、权限与护栏、测试评估、Dify 对比）共用的部件：统计条、小节标题、表格样式、测试结果的颜色
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ExternalLink, X, ZoomIn } from 'lucide-react';
 import { RUNS, STATUS_LABEL, type Status } from '@/lib/eval';
 
 export const DOT: Record<Status, string> = {
@@ -24,8 +28,8 @@ export const T_META = 'text-ink/65';
 // 正文一栏的宽度（每行约 50 个汉字）。开头段落和小节说明都用它，右边缘对齐
 export const MEASURE = 'max-w-[776px]';
 
-// 照 Google AI Studio 的 Rate Limit 页：数据放在浅边框的圆角容器里，表头灰字、行间细线
-export const BOX = 'rounded-xl border border-ink/10 bg-white';
+// 报表类页面用极浅冷灰底板（#F6F7F9），每个模块用纯白圆角卡片托起，描边可以收得更轻更干净
+export const BOX = 'rounded-xl border border-ink/[0.08] bg-white shadow-[0_1px_2px_rgba(29,29,31,0.03)]';
 export const TH = 'px-5 py-3 text-left text-[13px] font-normal text-ink/65';
 export const TD = 'px-5 py-3.5 align-top';
 
@@ -44,76 +48,381 @@ export type StatItem = {
   status?: { text: string; tone: 'good' | 'bad' };
 };
 
-export function Stats({ items, twoByTwo = false }: { items: StatItem[]; twoByTwo?: boolean }) {
+// 把「35 / 44」「6 个」「$0.0207」拆出主数字和轻量单位/分母，对齐全站 34px 看板数字层级
+function StatValue({ value }: { value: string }) {
+  const ratio = value.match(/^(\d+)\s*(\/\s*\d+)$/);
+  if (ratio) {
+    return (
+      <span className="inline-flex items-baseline gap-1">
+        <span className="text-[34px] font-semibold leading-none tracking-[-0.03em] text-ink">{ratio[1]}</span>
+        <span className="text-[14px] font-normal text-ink/45">{ratio[2]}</span>
+      </span>
+    );
+  }
+  const unit = value.match(/^(\d+(?:\.\d+)?)\s*(个|条|道|次|轮)$/);
+  if (unit) {
+    return (
+      <span className="inline-flex items-baseline gap-1.5">
+        <span className="text-[34px] font-semibold leading-none tracking-[-0.03em] text-ink">{unit[1]}</span>
+        <span className="text-[14px] font-normal text-ink/50">{unit[2]}</span>
+      </span>
+    );
+  }
+  const currency = value.match(/^(\$)(.+)$/);
+  if (currency) {
+    return (
+      <span className="inline-flex items-baseline gap-0.5">
+        <span className="text-[18px] font-medium text-ink/50">{currency[1]}</span>
+        <span className="text-[34px] font-semibold leading-none tracking-[-0.03em] text-ink">{currency[2]}</span>
+      </span>
+    );
+  }
+  return <span className="text-[34px] font-semibold leading-none tracking-[-0.03em] text-ink">{value}</span>;
+}
+
+// 统一成方案 A（左文大数字 + 右上 36px 柔底大图标 + 齐平底部分割栏）的 4 张独立白底 KPI 卡片
+export function Stats({
+  items,
+  twoByTwo = false,
+}: {
+  items: StatItem[];
+  twoByTwo?: boolean;
+}) {
   return (
-    <div className={`${BOX} grid grid-cols-2 ${twoByTwo ? '' : 'md:grid-cols-4'}`}>
-      {items.map((it, i) => (
-        <div
-          key={it.label}
-          className={`px-5 py-4 ${i % 2 ? 'border-l border-ink/[0.08]' : ''} ${i > 1 ? `border-t border-ink/[0.08] ${twoByTwo ? '' : 'md:border-t-0'}` : ''} ${
-            i === 2 && !twoByTwo ? 'md:border-l' : ''
-          }`}
-        >
-          <p className="flex items-center gap-1.5 text-[13px] text-ink/65">
-            {it.icon && <span className="text-ink/55">{it.icon}</span>}
-            {it.label}
-          </p>
-          <p className="mt-1 text-[24px] font-semibold leading-tight tabular-nums">{it.value}</p>
-          {it.bar && (
-            <div className="mt-2 flex h-1.5 max-w-[200px] overflow-hidden rounded-full bg-ink/[0.06]" aria-hidden>
-              <span className={DOT.pass} style={{ width: `${it.bar.good * 100}%` }} />
-              {it.bar.bad ? <span className={DOT.fail} style={{ width: `${it.bar.bad * 100}%` }} /> : null}
+    <div className={`grid grid-cols-2 gap-3.5 ${twoByTwo ? '' : 'md:grid-cols-4'}`}>
+      {items.map((it) => {
+        const iconTone =
+          it.status?.tone === 'good'
+            ? 'bg-[#3FA66A]/[0.11] text-[#2c7a4d]'
+            : it.status?.tone === 'bad'
+              ? 'bg-[#B03A2B]/[0.09] text-[#B03A2B]'
+              : 'bg-ink/[0.05] text-ink/70';
+        return (
+          <div key={it.label} className={`${BOX} flex flex-col px-5 py-4`}>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[13px] text-ink/65">{it.label}</p>
+                <p className="mt-3 tabular-nums">
+                  <StatValue value={it.value} />
+                </p>
+              </div>
+              {it.icon && (
+                <span className={`flex h-9 w-9 flex-none items-center justify-center rounded-xl ${iconTone}`}>
+                  {it.icon}
+                </span>
+              )}
             </div>
-          )}
-          <p className="mt-1.5 text-[12px] text-ink/65">
-            {it.status && (
-              <>
-                <span className={`font-medium ${it.status.tone === 'good' ? TEXT.pass : TEXT.fail}`}>{it.status.text}</span>
-                <span className="text-ink/30"> · </span>
-              </>
+            {it.bar && (
+              <div className="mt-3 flex h-1.5 max-w-[140px] overflow-hidden rounded-full bg-ink/[0.06]" aria-hidden>
+                <span className={DOT.pass} style={{ width: `${it.bar.good * 100}%` }} />
+                {it.bar.bad ? <span className={DOT.fail} style={{ width: `${it.bar.bad * 100}%` }} /> : null}
+              </div>
             )}
-            {it.note}
-          </p>
-        </div>
-      ))}
+            <div className="mt-auto pt-4">
+              <p className="border-t border-ink/[0.06] pt-2.5 text-[12px] leading-[1.5] text-ink/65">
+                {it.status && (
+                  <>
+                    <span className={`font-medium ${it.status.tone === 'good' ? TEXT.pass : TEXT.fail}`}>{it.status.text}</span>
+                    <span className="text-ink/30"> · </span>
+                  </>
+                )}
+                {it.note}
+              </p>
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }
 
-// 报表页的开头：先是说明段落（正文色，一栏宽），下面统计数字单独占一整行、四格并排。
-// 照 Console / AI Studio 的看板：统计卡片不和文字左右并排。
-// wide：说明分成两栏（各讲一件事）时占满版心，每栏仍在 40 字左右一行
+// 报表页的开头：
+// 非 wide（权限与护栏、测试评估）：说明段落和 4 格指标收在同一张白卡里，不让零散文字浮在灰底板上；
+// wide（Dify 对比）：上面是独立两栏白卡，下面是 4 格指标白卡
 export function Lead({ children, stats, wide = false }: { children: React.ReactNode; stats: StatItem[]; wide?: boolean }) {
   return (
-    <div className="space-y-6">
-      <div className={`${wide ? '' : MEASURE} space-y-3 text-[15px] leading-[1.8] ${T_BODY}`}>{children}</div>
+    <div className="space-y-4">
       <Stats items={stats} />
+      <div className={`space-y-3 text-[14px] leading-[1.7] ${T_BODY} ${wide ? '' : BOX + ' px-5 py-4'}`}>{children}</div>
     </div>
   );
 }
 
-// 截图：照 Vercel、Anthropic 文档的做法，浅边框圆角，下面一行灰字说明；点击在新标签页打开原图。
-// narrow：竖长的截图限制宽度，不然一张图会占好几屏
-export function Figure({ src, alt, caption, width, height, narrow = false }: { src: string; alt: string; caption: string; width: number; height: number; narrow?: boolean }) {
+// 宽表格容器：窄屏溢出时在右侧显示柔和渐隐和滑动提示，宽屏不溢出时不额外占位。
+// plain：已嵌在 ModuleCard 内部时去掉重复外框，避免卡片套卡片
+export function ScrollBox({
+  children,
+  footer,
+  plain = false,
+}: {
+  children: React.ReactNode;
+  footer?: React.ReactNode;
+  plain?: boolean;
+}) {
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const [state, setState] = useState({ overflow: false, moreRight: false });
+
+  const measure = useCallback(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const overflow = el.scrollWidth > el.clientWidth + 2;
+    const moreRight = overflow && el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
+    setState((prev) => (prev.overflow === overflow && prev.moreRight === moreRight ? prev : { overflow, moreRight }));
+  }, []);
+
+  useEffect(() => {
+    measure();
+    const el = scrollerRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [measure]);
+
+  return (
+    <div className={plain ? 'overflow-hidden' : `${BOX} overflow-hidden`}>
+      <div className="relative">
+        <div ref={scrollerRef} onScroll={measure} className="overflow-x-auto">
+          {children}
+        </div>
+        <span
+          aria-hidden
+          className={`pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-white via-white/80 to-transparent transition-opacity duration-200 ${
+            state.moreRight ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+      </div>
+      {state.overflow && (
+        <p className="border-t border-ink/[0.06] bg-ink/[0.015] px-4 py-1.5 text-right text-[11px] text-ink/55">
+          {state.moreRight ? '左右滑动查看完整表格 →' : '← 已滑到最右'}
+        </p>
+      )}
+      {footer}
+    </div>
+  );
+}
+
+// 报表模块大卡（照 CodeArts / Vercel Dashboard）：把小节标题和内容收进同一张纯白卡片，
+// 配合外层浅灰底板拉清图底层级；flush 用于表格或栅格直接贴边内嵌，不再画双层框
+export function ModuleCard({
+  id,
+  title,
+  badge,
+  desc,
+  right,
+  children,
+  flush = false,
+}: {
+  id: string;
+  title: string;
+  badge?: React.ReactNode;
+  desc: React.ReactNode;
+  right?: React.ReactNode;
+  children: React.ReactNode;
+  flush?: boolean;
+}) {
+  return (
+    <section aria-labelledby={id} className={`${BOX} scroll-mt-[132px] overflow-clip`}>
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-ink/[0.06] px-5 py-4">
+        <div className={`min-w-0 ${MEASURE}`}>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 id={id} className="text-[18px] font-semibold leading-[1.4] text-ink">
+              {title}
+            </h2>
+            {badge}
+          </div>
+          <p className="mt-1 text-[14px] leading-[1.65] text-ink/65">{desc}</p>
+        </div>
+        {right}
+      </div>
+      <div className={flush ? '' : 'space-y-5 p-5'}>{children}</div>
+    </section>
+  );
+}
+
+// 截图：浅边框圆角 + 放大提示，点击在页内弹层放大查看（移动端可横滑看清宽图），也支持新标签页打开原图。
+// stage：局部界面截图专用浅灰展台 + 限高居中卡片（避免小局部截图被拉满整屏发虚失衡），点开仍可看高清原图
+export function Figure({
+  src,
+  alt,
+  caption,
+  width,
+  height,
+  narrow = false,
+  frameClass = '',
+  stage = false,
+  stageLabel,
+  stageTone,
+}: {
+  src: string;
+  alt: string;
+  caption: string;
+  width: number;
+  height: number;
+  narrow?: boolean;
+  frameClass?: string;
+  stage?: boolean;
+  stageLabel?: string;
+  stageTone?: 'good' | 'muted' | 'warn';
+}) {
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+
+  const dotClass =
+    stageTone === 'good' ? 'bg-[#3FA66A]' : stageTone === 'warn' ? 'bg-[#E8833A]' : 'bg-ink/30';
+
   return (
     <figure className={narrow ? 'max-w-[400px]' : ''}>
-      <a href={src} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-xl border border-ink/10 bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20" title="在新标签页打开原图">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={src} alt={alt} width={width} height={height} loading="lazy" className="block h-auto w-full" />
-      </a>
-      <figcaption className="mt-2 text-[13px] leading-[1.6] text-ink/65">{caption}</figcaption>
+      {stage ? (
+        <div className="overflow-hidden rounded-xl border border-ink/[0.08] bg-white">
+          {stageLabel && (
+            <div className="flex items-center gap-2 border-b border-ink/[0.06] px-4 py-2.5 text-[13px] font-medium text-ink/85">
+              {stageTone && <span aria-hidden className={`h-2 w-2 rounded-full ${dotClass}`} />}
+              {stageLabel}
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            aria-label={`放大查看：${caption}`}
+            className={`group relative flex w-full items-center justify-center overflow-hidden bg-[#F4F5F7] p-4 text-left transition-colors duration-200 hover:bg-[#ECEFF3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink/20 ${frameClass || 'h-[260px]'}`}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={src}
+              alt={alt}
+              width={width}
+              height={height}
+              loading="lazy"
+              className="block max-h-full max-w-full rounded-lg bg-white object-contain shadow-[0_2px_10px_rgba(29,29,31,0.08)] ring-1 ring-ink/[0.06] transition-transform duration-200 ease-apple group-hover:scale-[1.01]"
+            />
+            <span
+              aria-hidden
+              className="pointer-events-none absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-md bg-white/95 px-2 py-1 text-[11px] font-medium text-ink/75 shadow-[0_1px_4px_rgba(29,29,31,0.14)] backdrop-blur-sm transition-colors duration-200 group-hover:text-ink"
+            >
+              <ZoomIn size={12} strokeWidth={2} />
+              点图放大
+            </span>
+          </button>
+          <figcaption className="border-t border-ink/[0.06] px-4 py-2.5 text-[13px] leading-[1.6] text-ink/65">
+            {caption}
+          </figcaption>
+        </div>
+      ) : (
+        <>
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            aria-label={`放大查看：${caption}`}
+            className={`group relative block w-full overflow-hidden rounded-xl border border-ink/10 bg-white text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20 ${frameClass}`}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={src}
+              alt={alt}
+              width={width}
+              height={height}
+              loading="lazy"
+              className={frameClass ? 'block h-full w-full object-contain' : 'block h-auto w-full'}
+            />
+            <span
+              aria-hidden
+              className="pointer-events-none absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-md bg-white/90 px-2 py-1 text-[11px] font-medium text-ink/75 shadow-[0_1px_4px_rgba(29,29,31,0.14)] backdrop-blur-sm transition-opacity duration-200 group-hover:text-ink"
+            >
+              <ZoomIn size={12} strokeWidth={2} />
+              点图放大
+            </span>
+          </button>
+          <figcaption className="mt-2 text-[13px] leading-[1.6] text-ink/65">{caption}</figcaption>
+        </>
+      )}
+
+      {open && (
+        <div
+          data-lightbox="true"
+          role="dialog"
+          aria-modal="true"
+          aria-label={caption}
+          onClick={() => setOpen(false)}
+          className="fixed inset-0 z-50 flex flex-col bg-ink/85 p-3 backdrop-blur-[2px] sm:p-6"
+        >
+          <div className="flex flex-none items-center justify-between gap-3 pb-3 text-white" onClick={(e) => e.stopPropagation()}>
+            <p className="min-w-0 truncate text-[13px] text-white/85">{caption}</p>
+            <div className="flex flex-none items-center gap-2">
+              <a
+                href={src}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-white/15 px-2.5 text-[12px] text-white transition-colors hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+              >
+                原图
+                <ExternalLink size={12} strokeWidth={2} aria-hidden />
+              </a>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="关闭大图预览"
+                className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15 text-white transition-colors hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+              >
+                <X size={16} strokeWidth={2} aria-hidden />
+              </button>
+            </div>
+          </div>
+          <div
+            className="min-h-0 flex-1 cursor-zoom-out overflow-auto rounded-xl bg-white/5 p-2 sm:flex sm:items-center sm:justify-center sm:p-4"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={src}
+              alt={alt}
+              width={width}
+              height={height}
+              onClick={(e) => e.stopPropagation()}
+              className={`block cursor-default rounded-lg bg-white shadow-xl ${
+                width / height > 2 ? 'h-auto w-[960px] max-w-none sm:w-full sm:max-w-[1400px]' : 'h-auto max-h-full w-auto max-w-full'
+              }`}
+            />
+          </div>
+          {width / height > 2 && (
+            <p className="mt-2 text-center text-[11px] text-white/65 sm:hidden">左右滑动可看清宽图细节</p>
+          )}
+        </div>
+      )}
     </figure>
   );
 }
 
-// 小节标题：标题 + 一行灰字说明，右边可以放操作（照 AI Studio 的「Rate limits by model」）
-export function SectionHead({ id, title, desc, right }: { id: string; title: string; desc: React.ReactNode; right?: React.ReactNode }) {
+// 小节标题：标题（可带轻量状态徽标）+ 一行灰字说明，右边可以放操作（照 AI Studio 的「Rate limits by model」）
+export function SectionHead({
+  id,
+  title,
+  badge,
+  desc,
+  right,
+}: {
+  id: string;
+  title: string;
+  badge?: React.ReactNode;
+  desc: React.ReactNode;
+  right?: React.ReactNode;
+}) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
       <div className={`min-w-0 ${MEASURE}`}>
-        <h2 id={id} className="text-[17px] font-semibold">
-          {title}
-        </h2>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h2 id={id} className="text-[17px] font-semibold">
+            {title}
+          </h2>
+          {badge}
+        </div>
         <p className="mt-1 text-[14px] leading-[1.7] text-ink/70">{desc}</p>
       </div>
       {right}

@@ -1,8 +1,8 @@
-# bank-agent
+# Bank Agent Console (`bank-agent`)
 
 English · [中文](README.zh-CN.md)
 
-A simulated banking support agent. A user asks a question in plain language, such as "Why hasn't my T1002 payment arrived yet?", and the agent looks up the transaction itself and tells the user what to do next. When a case needs a human, it prepares a support ticket, and **the ticket is only submitted after the user confirms it**.
+A task-oriented banking transaction assistant **Agent Console & Evaluation Workbench**. A user asks a question in plain language, such as "Why hasn't my T1002 payment arrived yet?", and the agent looks up the transaction itself and tells the user what to do next. When a case needs a human, it prepares a support ticket, and **the ticket is only submitted after the user confirms it**.
 
 The focus of this project is **how to make sure it never gets money wrong**:
 
@@ -21,9 +21,9 @@ The focus of this project is **how to make sure it never gets money wrong**:
 - **Test evaluation**: the 44 test cases and all six full runs, with every answer from every version.
 - **Dify comparison** ([#dify](https://bank-agent.wuqihang.com/#dify)): the same kind of question built as a Dify workflow, with routing, retrieval fixes, vector vs full-text search, and when to use a workflow instead of an agent.
 
-![Overview page: where the project comes from and what it does, four stats with status colors, then the problems it solves with links to tests](docs/overview.webp)
+![Overview page: acceptance gate, four KPI cards, known issues and key engineering decisions](docs/v4-overview.png)
 
-![Console: the user asks about T4000; the agent's reply is a conflict card with a ticket draft, and the right-hand panel shows the tool calls step by step](docs/console.webp)
+![Console: light-gray chat canvas, six semantic starter prompts, floating composer and step-by-step trace panel](docs/v4-console.png)
 
 The demo video (48 seconds, recorded before the live demo): [docs/demo.mp4](docs/demo.mp4).
 
@@ -58,7 +58,7 @@ On each round, the program sends the whole conversation to the LLM, and the LLM 
 - **Web demo** (`web/`): Next.js, deployed on Vercel. The console streams each step of the agent to the page; tickets, confirmation tokens and the per-visitor limit are checked on the server.
 - **Scenarios page**: the conversation is scripted and does not call the model; the bank's responses are simulated, and the ticket code is the same as in the console.
 
-![Scenarios page: no response from the bank, so the program checks by ticket number before resubmitting; the right-hand panel shows the ticket state map and each step](docs/scenarios.webp)
+![Scenarios page: scripted bank failure simulation with interactive ticket cards and a high-fidelity ticket state machine on the right](docs/v4-scenarios.png)
 
 ## How to run
 
@@ -149,6 +149,6 @@ There are 44 test cases; see [`tests/cases.md`](tests/cases.md) for each one's e
 
 The full answers from every version are in `tests/v1-run.md` to `tests/v5b-run.md`, and on the [test evaluation page](https://bank-agent.wuqihang.com/#eval) of the live demo.
 
-![Test evaluation page: stats, a table of what each version changed with its pass count, and per-case results](docs/eval.webp)
+![Test evaluation page: five attached KPI group tabs, 44-case matrix across six runs and aligned side-by-side case inspector](docs/v4-eval.png)
 
 The script cannot catch every problem, such as one extra sentence, so a person still reads the answers each time.

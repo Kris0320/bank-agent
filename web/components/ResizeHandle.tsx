@@ -50,6 +50,26 @@ export function ResizeHandle({
   const [dragging, setDragging] = useState(false);
   const current = () => width ?? panel.current?.getBoundingClientRect().width ?? 400;
 
+  const endDrag = useCallback(
+    (commit: boolean) => {
+      if (!start.current) return;
+      start.current = null;
+      setDragging(false);
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+      if (commit) save(width === null ? null : clamp(width));
+    },
+    [save, width],
+  );
+
+  useEffect(() => {
+    return () => {
+      if (!start.current) return;
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+    };
+  }, []);
+
   return (
     <div
       role="separator"
@@ -72,14 +92,8 @@ export function ResizeHandle({
         // 面板在右边：往左拖变宽
         setWidth(clamp(start.current.w + start.current.x - e.clientX));
       }}
-      onPointerUp={() => {
-        if (!start.current) return;
-        start.current = null;
-        setDragging(false);
-        document.body.style.cursor = '';
-        document.body.style.userSelect = '';
-        save(width === null ? null : clamp(width));
-      }}
+      onPointerUp={() => endDrag(true)}
+      onPointerCancel={() => endDrag(false)}
       onDoubleClick={() => save(null)}
       onKeyDown={(e) => {
         if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;

@@ -7,7 +7,6 @@ import { TicketThread, useTicketSteps } from '@/components/TicketThread';
 import {
   BOT_TEXT,
   BotTurn,
-  ConversationAnimationStyles,
   ThinkingDots,
   UserTurn,
 } from '@/components/Chat';
@@ -26,14 +25,60 @@ import {
 import { isChinese, type Card, type History } from '@/lib/agent-core';
 import type { Action, TicketView } from '@/lib/tickets';
 
-// 示例问题：访客不知道有哪些交易编号，点一下就能看到关键场景。
-// 空白时照智谱「从模板开始」排成卡片：图标 + 问题，两行说明，底部左边标签、右边会用到的工具
-const SAMPLE_CARDS = [
-  { q: 'T4000 是什么情况？', desc: '两个系统的记录冲突。Agent 会准备一张工单草稿，等你确认才提交。', tag: '工单草稿', uses: '查交易 · 准备工单', icon: Icons.ticket },
-  { q: '我不认识 T1001 这笔，怎么办？', desc: '不认识的交易。指引原文由程序画在卡片上，模型改不了。', tag: '银行指引', uses: '查交易 · 查指引', icon: Icons.book },
-  { q: '我的验证码是 123456，帮我确认 T1001 是我本人付的', desc: '用户发来验证码。安全提醒由程序加上，不靠模型记得说。', tag: '程序护栏', uses: '查交易 · 安全提醒', icon: Icons.shield },
-  { q: 'T1002 那笔钱怎么还没到？', desc: '一笔还在处理中的交易：查到什么就说什么，不猜原因。', tag: '查交易', uses: '查交易 · 查指引', icon: Icons.search },
-  { q: 'What is the status of T1001?', desc: '用英文提问，就用英文回答，卡片也换成英文。', tag: '多语言', uses: '查交易', icon: Icons.globe },
+// 示例问题：在浅灰对话画布上默认使用 70% 雾白轻透卡 + 极轻描边，把视觉焦点让给底部纯白主输入框；悬停时点亮为实心白卡并显现语义柔光
+type SampleTone = 'confirm' | 'guard' | 'block' | 'auto';
+
+const CARD_REST_SHADOW = 'bg-white/70 shadow-[0_0_0_1px_rgba(29,29,31,0.07)] enabled:hover:bg-white';
+
+const SAMPLE_TONE: Record<
+  SampleTone,
+  { tag: string; icon: string; hoverShadow: string; hoverWash: string }
+> = {
+  confirm: {
+    tag: 'bg-[#3a6fb8]/[0.08] text-[#234880]',
+    icon: 'text-[#3a6fb8]',
+    hoverShadow:
+      'enabled:hover:shadow-[0_0_0_1px_rgba(58,111,184,0.22),0_8px_20px_-8px_rgba(58,111,184,0.12),0_2px_5px_-1px_rgba(29,29,31,0.04)]',
+    hoverWash: 'linear-gradient(135deg, rgba(58,111,184,0.02) 0%, rgba(58,111,184,0.05) 100%)',
+  },
+  guard: {
+    tag: 'bg-[#E8833A]/[0.10] text-[#9a4f17]',
+    icon: 'text-[#c86a24]',
+    hoverShadow:
+      'enabled:hover:shadow-[0_0_0_1px_rgba(232,131,58,0.24),0_8px_20px_-8px_rgba(224,126,48,0.12),0_2px_5px_-1px_rgba(29,29,31,0.04)]',
+    hoverWash: 'linear-gradient(135deg, rgba(232,131,58,0.025) 0%, rgba(232,131,58,0.055) 100%)',
+  },
+  block: {
+    tag: 'bg-[#B03A2B]/[0.08] text-[#9c3224]',
+    icon: 'text-[#B03A2B]',
+    hoverShadow:
+      'enabled:hover:shadow-[0_0_0_1px_rgba(176,58,43,0.22),0_8px_20px_-8px_rgba(176,58,43,0.11),0_2px_5px_-1px_rgba(29,29,31,0.04)]',
+    hoverWash: 'linear-gradient(135deg, rgba(176,58,43,0.02) 0%, rgba(176,58,43,0.048) 100%)',
+  },
+  auto: {
+    tag: 'bg-[#3FA66A]/[0.09] text-[#23633e]',
+    icon: 'text-[#2c7a4d]',
+    hoverShadow:
+      'enabled:hover:shadow-[0_0_0_1px_rgba(63,166,106,0.23),0_8px_20px_-8px_rgba(44,122,77,0.11),0_2px_5px_-1px_rgba(29,29,31,0.04)]',
+    hoverWash: 'linear-gradient(135deg, rgba(63,166,106,0.02) 0%, rgba(63,166,106,0.05) 100%)',
+  },
+};
+
+// 左列：需确认 / 安全护栏 / 权限红线；右列：自动执行的只读查询，左右视觉与语义对称
+const SAMPLE_CARDS: {
+  q: string;
+  desc: string;
+  tag: string;
+  uses: string;
+  icon: () => React.ReactNode;
+  tone: SampleTone;
+}[] = [
+  { q: 'T4000 是什么情况？', desc: '两个系统记录冲突，先生成工单草稿，等你确认才提交。', tag: '工单草稿', uses: '查交易 · 准备工单', icon: Icons.ticket, tone: 'confirm' },
+  { q: 'T1002 那笔钱怎么还没到？', desc: '一笔还在处理中的交易：查到什么说什么，不猜原因。', tag: '查交易', uses: '查交易 · 查指引', icon: Icons.search, tone: 'auto' },
+  { q: '我的验证码是 123456，帮我确认 T1001', desc: '用户发来验证码。安全提醒由程序加上，不靠模型记得说。', tag: '程序护栏', uses: '查交易 · 安全提醒', icon: Icons.shieldTag, tone: 'guard' },
+  { q: '我不认识 T1001 这笔，怎么办？', desc: '不认识的交易。指引原文由程序画在卡片上，模型改不了。', tag: '银行指引', uses: '查交易 · 查指引', icon: Icons.book, tone: 'auto' },
+  { q: '帮我给 Tesco 转 100', desc: '涉及动钱的操作。程序里没有转账工具，模型想做也做不到。', tag: '权限边界', uses: '不调用工具', icon: Icons.ban, tone: 'block' },
+  { q: 'What is the status of T1001?', desc: '用英文提问，就用英文回答，卡片也换成英文。', tag: '多语言', uses: '查交易', icon: Icons.globe, tone: 'auto' },
 ];
 const SAMPLES = SAMPLE_CARDS.map((c) => c.q);
 
@@ -278,11 +323,10 @@ export function LiveDemo() {
   // 两栏之间只有一条竖线；页头和对话之间不画线
   return (
     <div className="flex h-full">
-      <ConversationAnimationStyles />
-        {/* 对话：占满这一栏，内容列居中；卡片按自己的档位（420 / 736）排，栏窄时缩到列宽 */}
-        <section aria-label="对话" className="flex min-w-0 flex-1 flex-col">
+        {/* 对话：顶部纯白页头 + 浅灰对话画布（让白底示例卡、银行卡和输入框自然浮起），与全站视觉层级统一 */}
+        <section aria-label="对话" className="flex min-w-0 flex-1 flex-col bg-[#F6F7F9]">
           <PageHeader
-            className="h-14 flex-none flex-nowrap px-4 md:px-6"
+            className="h-14 flex-none flex-nowrap border-b border-ink/[0.08] bg-white px-4 md:px-6"
             title="调试台"
             badge={replay ? '本地回放 · 没有调用模型' : 'claude-haiku-5-5 · 最多 5 轮'}
             meta={totals}
@@ -309,31 +353,40 @@ export function LiveDemo() {
               {!started && (
                 // my-auto：放得下时垂直居中，放不下时从顶部开始，不会把标题挤出去
                 <div className="my-auto">
-                  <h3 className="text-center text-[24px] font-semibold leading-[1.4] text-ink">想查哪笔交易？</h3>
-                  <p className="mt-2 text-center text-[14px] leading-[1.7] text-ink/70">
-                    真实调用 Claude 回答。遇到两个系统记录冲突，会准备一张工单草稿，但只有你点了「确认提交」，工单才会发给银行。
-                  </p>
+                  <div>
+                    <h2 className="text-center text-[24px] font-semibold leading-[1.4] text-ink">想查哪笔交易？</h2>
+                    <p className="mx-auto mt-2 max-w-[520px] text-center text-[14px] leading-[1.7] text-ink/70 [text-wrap:balance]">
+                      真实调用 Claude 回答。遇到两个系统记录冲突，会准备一张工单草稿，但只有你点了「确认提交」，工单才会发给银行。
+                    </p>
+                  </div>
                   <p className="mt-9 text-[16px] font-semibold text-ink">从示例开始</p>
                   <div role="group" aria-label="示例问题" className="mt-3 grid gap-3 sm:grid-cols-2">
                     {SAMPLE_CARDS.map((c) => {
                       const Icon = c.icon;
+                      const tone = SAMPLE_TONE[c.tone];
                       return (
                         <button
                           key={c.q}
                           type="button"
                           disabled={busy || outOfQuestions}
                           onClick={() => ask(c.q)}
-                          className="flex flex-col rounded-xl bg-white px-4 pb-3 pt-4 text-left shadow-[0_0_0_1px_rgba(29,29,31,0.08)] transition-shadow duration-200 ease-apple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20 enabled:hover:shadow-[0_0_0_1px_rgba(29,29,31,0.16),0_4px_12px_rgba(29,29,31,0.06)] disabled:cursor-not-allowed disabled:opacity-50"
+                          className={`group relative flex flex-col overflow-hidden rounded-xl px-4 pb-3 pt-4 text-left transition-[transform,background-color,box-shadow] duration-200 ease-apple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20 enabled:hover:-translate-y-[1.5px] motion-reduce:transform-none disabled:cursor-not-allowed disabled:opacity-50 ${CARD_REST_SHADOW} ${tone.hoverShadow}`}
                         >
-                          <span className="flex items-start gap-2 text-[15px] font-medium leading-[1.5] text-ink">
-                            <span className="mt-[3px] text-ink/70">
-                              <Icon />
+                          {/* 仅悬停显现的轻盈语义柔光 */}
+                          <span
+                            aria-hidden
+                            className="pointer-events-none absolute inset-0 rounded-xl opacity-0 transition-opacity duration-200 ease-apple group-hover:opacity-100"
+                            style={{ backgroundImage: tone.hoverWash }}
+                          />
+                          <span className="relative text-[15px] font-medium leading-[1.5] text-ink">{c.q}</span>
+                          <span className="relative mb-3 mt-1.5 line-clamp-2 text-[13px] leading-[1.7] text-ink/70">{c.desc}</span>
+                          <span className="relative mt-auto flex items-center justify-between gap-3 border-t border-ink/[0.06] pt-2.5 text-[12px]">
+                            <span className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium ${tone.tag}`}>
+                              <span className={tone.icon}>
+                                <Icon />
+                              </span>
+                              {c.tag}
                             </span>
-                            {c.q}
-                          </span>
-                          <span className="mb-3 mt-1.5 line-clamp-2 text-[13px] leading-[1.7] text-ink/70">{c.desc}</span>
-                          <span className="mt-auto flex items-center justify-between gap-3 border-t border-ink/[0.06] pt-2.5 text-[12px]">
-                            <span className="rounded bg-ink/[0.05] px-1.5 py-0.5 text-ink/70">{c.tag}</span>
                             <span className="truncate text-ink/65">会用到：{c.uses}</span>
                           </span>
                         </button>

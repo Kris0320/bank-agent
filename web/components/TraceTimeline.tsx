@@ -317,7 +317,7 @@ export function TraceTimeline({ groups }: { groups: TraceGroup[] }) {
 export function TraceLegend() {
   return (
     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] leading-[1.7] text-ink/70">
-      用户只看到对话；这里是同一时间程序和 Claude 之间发生的事。
+      用户只看到对话；这里同步记录程序和 Claude 之间的每一步。
       <span className="flex items-center gap-1.5">
         <Tag tone="red">拦下</Tag>
         <Tag tone="blue">程序加上</Tag>

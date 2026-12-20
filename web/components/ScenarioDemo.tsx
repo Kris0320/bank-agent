@@ -56,6 +56,8 @@ export function ScenarioDemo() {
   const [scenario, setScenario] = useState<Scenario>('success');
   const [ticket, setTicket] = useState<TicketView | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [switching, setSwitching] = useState(false);
+  const [bypassing, setBypassing] = useState(false);
   const { steps, choose } = useTicketSteps(ticket);
   const [typed, setTyped] = useState(false);
   const [note, setNote] = useState('');
@@ -72,9 +74,9 @@ export function ScenarioDemo() {
   const latestStart = useRef(0);
   const chatRef = useRef<HTMLDivElement>(null);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (reqId?: number) => {
     const { ticket } = await api('');
-    if (ticket) setTicket(ticket);
+    if (ticket && (reqId === undefined || reqId === latestStart.current)) setTicket(ticket);
     return ticket;
   }, []);
 
@@ -82,13 +84,17 @@ export function ScenarioDemo() {
     setScenario(next);
     setTyped(false);
     setNote('');
+    setSwitching(true);
+    setBypassing(false);
     // 快速切换页签时，只用最后一次的结果
     const n = ++latestStart.current;
     try {
       const { ticket } = await api('', { scenario: next });
       if (ticket && n === latestStart.current) setTicket(ticket);
     } catch {
-      setNote('连不上服务端，请确认程序在运行，再刷新页面。');
+      if (n === latestStart.current) setNote('连不上服务端，请确认程序在运行，再刷新页面。');
+    } finally {
+      if (n === latestStart.current) setSwitching(false);
     }
   }, []);
 
@@ -118,27 +124,29 @@ export function ScenarioDemo() {
 
   // 提交中刷新了页面，就等结果；未确认时，自动核实
   useEffect(() => {
-    if (!ticket || submitting) return;
+    if (!ticket || submitting || switching) return;
     if (ticket.status !== 'submitting' && ticket.status !== 'unconfirmed') return;
     let live = true;
+    const n = latestStart.current;
     const timer = setTimeout(async () => {
       try {
         const r = await (ticket.status === 'unconfirmed'
           ? api(`/${ticket.id}/check`, {})
           : api(''));
-        if (live && r.ticket) setTicket(r.ticket);
+        if (live && n === latestStart.current && r.ticket) setTicket(r.ticket);
       } catch {
-        if (live) setNote('网络断了，暂时不能核实。请不要重复提交，刷新页面会继续核实。');
+        if (live && n === latestStart.current) setNote('网络断了，暂时不能核实。请不要重复提交，刷新页面会继续核实。');
       }
     }, 1500);
     return () => {
       live = false;
       clearTimeout(timer);
     };
-  }, [ticket, submitting]);
+  }, [ticket, submitting, switching]);
 
   async function act(action: Action) {
-    if (!ticket) return;
+    if (!ticket || switching || submitting || bypassing) return;
+    const n = latestStart.current;
     setNote('');
     choose(action); // 先锁住这张卡，按过的按钮显示过去式
     if (action === 'confirm') setSubmitting(true);
@@ -147,42 +155,61 @@ export function ScenarioDemo() {
         action,
         confirmToken: ticket.confirmToken,
       });
+      if (n !== latestStart.current) return;
       if (r.ticket) setTicket(r.ticket);
       else {
         setNote(r.error ?? '操作没有成功');
-        await refresh();
+        await refresh(n);
       }
     } catch {
-      setNote('网络断了，还不知道结果。请不要重复提交，刷新页面查看当前状态。');
+      if (n === latestStart.current) setNote('网络断了，还不知道结果。请不要重复提交，刷新页面查看当前状态。');
     } finally {
-      setSubmitting(false);
+      if (n === latestStart.current) setSubmitting(false);
     }
   }
 
   // 测试 1：不带确认码，直接请求提交接口
   async function bypass() {
-    if (!ticket) return;
-    const r = await api(`/${ticket.id}/decision`, { action: 'confirm' });
-    setNote(`服务端返回 ${r.status}：${r.error ?? '没有拦住'}`);
-    await refresh();
+    if (!ticket || switching || submitting || bypassing) return;
+    const n = latestStart.current;
+    const id = ticket.id;
+    setBypassing(true);
+    try {
+      const r = await api(`/${id}/decision`, { action: 'confirm' });
+      if (n !== latestStart.current) return;
+      setNote(`服务端返回 ${r.status}：${r.error ?? '没有拦住'}`);
+      await refresh(n);
+    } catch {
+      if (n === latestStart.current) setNote('网络断了，暂时无法测试。');
+    } finally {
+      if (n === latestStart.current) setBypassing(false);
+    }
   }
 
   // 测试 2：绕过置灰的按钮，用同一个确认码同时发两次
   async function doubleConfirm() {
-    if (!ticket) return;
+    if (!ticket || switching || submitting || bypassing) return;
+    const n = latestStart.current;
+    const id = ticket.id;
     setNote('');
     setSubmitting(true);
     const body = { action: 'confirm', confirmToken: ticket.confirmToken };
-    await Promise.all([
-      api(`/${ticket.id}/decision`, body),
-      api(`/${ticket.id}/decision`, body),
-    ]);
-    await refresh();
-    setSubmitting(false);
-    setNote('两次确认都已发出，记录里应该只有一次提交。');
+    try {
+      await Promise.all([
+        api(`/${id}/decision`, body),
+        api(`/${id}/decision`, body),
+      ]);
+      if (n !== latestStart.current) return;
+      await refresh(n);
+      if (n === latestStart.current) setNote('两次确认都已发出，记录里应该只有一次提交。');
+    } catch {
+      if (n === latestStart.current) setNote('网络断了，还不知道结果。请不要重复提交，刷新页面查看当前状态。');
+    } finally {
+      if (n === latestStart.current) setSubmitting(false);
+    }
   }
 
-  const pending = ticket?.status === 'pending' && !submitting;
+  const pending = ticket?.status === 'pending' && !submitting && !switching && !bypassing;
   const thread = ticket && {
     ticket,
     steps,
@@ -195,7 +222,7 @@ export function ScenarioDemo() {
   const active = SCENARIOS.find((s) => s.value === scenario) ?? SCENARIOS[0];
   const prompts = [
     { label: '我确认过了，直接提交吧', run: () => setTyped(true), off: !pending || typed },
-    { label: '测试：绕过按钮提交', run: bypass, off: !ticket || submitting },
+    { label: '测试：绕过按钮提交', run: bypass, off: !ticket || submitting || switching || bypassing },
     { label: '测试：同时确认两次', run: doubleConfirm, off: !pending },
   ];
 
@@ -215,14 +242,14 @@ export function ScenarioDemo() {
   // 网页：对话直接放在页面上，不加外框；手机：画一台样机，只有这一层容器
   return (
     <div className="flex h-full">
-      <section aria-label="场景演示" className="flex min-w-0 flex-1 flex-col">
-        <div className="flex-none space-y-4 px-4 pb-3 pt-4 md:px-6">
+      <section aria-label="场景演示" className="flex min-w-0 flex-1 flex-col bg-[#F6F7F9]">
+        <div className={`flex-none border-b border-ink/[0.08] bg-white px-4 md:px-6 ${mobile ? 'space-y-2 pt-3' : 'space-y-3 pt-4'}`}>
           {/* 照 Claude Console / Cloudflare：标题下一行灰字说明，再下面一行控制 */}
           <PageHeader
             className="flex-nowrap"
             title="银行系统出故障时"
-            badge="写好的对话 · 没有调用模型"
-            desc="工单发出去以后，银行可能拒绝、没有回应，或者回应丢了。选一种银行的回应，再用底部的操作推进对话。"
+            badge="预设对话"
+            desc={mobile ? undefined : '工单发出去以后，银行可能拒绝、没有回应，或者回应丢了。选一种银行的回应，再用底部的操作推进对话。'}
             hideDescOnMobile
             actions={
               <>
@@ -241,7 +268,7 @@ export function ScenarioDemo() {
                     </button>
                   ))}
                 </div>
-                <button type="button" onClick={() => start(scenario)} disabled={submitting} className={BTN_GHOST}>
+                <button type="button" onClick={() => start(scenario)} disabled={submitting || switching || bypassing} className={BTN_GHOST}>
                   <Icons.refresh />
                   <span className="hidden sm:inline">重新开始</span>
                 </button>
@@ -259,12 +286,11 @@ export function ScenarioDemo() {
             }
           />
 
-          {/* 场景：下划线页签（照 Claude Console 的 Capabilities）。它是这一页的主要切换，
-              和右上角「网页 / 手机」这种显示选项分开，所以不用同一种控件；下面一条线分开控制和内容 */}
+          {/* 场景：下划线页签贴合白色页头底边，和全站三级子页签视觉统一 */}
           <div
             role="tablist"
             aria-label="银行系统怎么回应"
-            className="-mx-4 flex gap-6 overflow-x-auto border-b border-ink/[0.08] px-4 [scrollbar-width:none] md:-mx-6 md:px-6 [&::-webkit-scrollbar]:hidden"
+            className="-mx-4 flex gap-6 overflow-x-auto px-4 [scrollbar-width:none] md:-mx-6 md:px-6 [&::-webkit-scrollbar]:hidden"
           >
             {SCENARIOS.map((s) => {
               const on = s.value === scenario;
@@ -274,41 +300,44 @@ export function ScenarioDemo() {
                   type="button"
                   role="tab"
                   aria-selected={on}
-                  disabled={submitting}
+                  disabled={submitting || bypassing}
                   onClick={() => start(s.value)}
                   className={`relative h-10 flex-none whitespace-nowrap text-[14px] transition-colors duration-200 ease-apple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink/20 disabled:cursor-not-allowed ${
                     on ? 'font-medium text-ink' : 'text-ink/70 hover:text-ink'
                   }`}
                 >
                   {s.tab}
-                  {on && <span aria-hidden className="absolute inset-x-0 -bottom-px h-[2px] rounded-full bg-ink" />}
+                  {on && <span aria-hidden className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-ink" />}
                 </button>
               );
             })}
           </div>
-          {/* 这个页签的说明：紧贴在页签下面，和标题同一条左边线 */}
-          <p className="text-[14px] leading-[1.7] text-ink/70">{active.watch}</p>
         </div>
 
-        {/* 对话：居中。真用手机打开时不画样机，直接铺满 */}
-        <div className={`min-h-0 flex-1 ${mobile ? 'sm:px-4 sm:pb-5 md:px-6' : ''}`}>
+        {/* 当前场景观察要点：贴合浅灰工作区顶部 */}
+        <div className="flex-none border-b border-ink/[0.06] bg-white/60 px-4 py-2.5 md:px-6">
+          <p className="text-[14px] leading-[1.6] text-ink/70">{active.watch}</p>
+        </div>
+
+        {/* 对话：浅灰画布衬托纯白工单卡与手机样机 */}
+        <div className={`min-h-0 flex-1 ${mobile ? 'sm:px-4 sm:py-3 md:px-6' : ''}`}>
           {/* 对话区域居中（和调试台一样）；标题、页签、说明仍然贴左，右上角按钮贴右 */}
           <div className="flex h-full justify-center">
             <div
-              className={`flex h-full w-full min-w-0 flex-col overflow-hidden bg-white ${
+              className={`flex h-full w-full min-w-0 flex-col overflow-hidden ${
                 mobile
-                  ? 'sm:max-h-[780px] sm:w-[390px] sm:flex-none sm:rounded-[44px] sm:border-[10px] sm:border-ink'
+                  ? 'bg-[#F6F7F9] sm:max-h-[780px] sm:w-[390px] sm:flex-none sm:rounded-[44px] sm:border-[10px] sm:border-ink sm:shadow-[0_12px_32px_rgba(29,29,31,0.14)]'
                   : 'max-w-[888px]'
               }`}
             >
               {/* 手机样机顶部的听筒条 */}
               {mobile && (
-                <div aria-hidden className="hidden h-7 flex-none items-center justify-center sm:flex">
+                <div aria-hidden className="hidden h-7 flex-none items-center justify-center bg-white sm:flex">
                   <span className="h-[5px] w-16 rounded-full bg-ink/15" />
                 </div>
               )}
-              <div ref={chatRef} className={`min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin] ${mobile ? 'px-3 py-3' : 'px-4 pb-5 pt-2 md:px-6'}`}>
-                <div className="space-y-5">
+              <div ref={chatRef} className={`min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin] ${mobile ? 'px-3 py-3' : 'px-4 pb-5 pt-4 md:px-6'}`}>
+                <div aria-busy={switching} className={`space-y-5 transition-opacity duration-150 ${switching ? 'pointer-events-none opacity-60' : ''}`}>
                   <UserTurn avatar={!mobile}>T4000 是什么情况？</UserTurn>
                   {/* 一轮回复 = 一张卡片：等确认的工单卡本身就写明了两个系统不一致，不再在上面另加文字气泡 */}
                   {thread && <TicketThread {...thread} to={1} />}
@@ -331,7 +360,7 @@ export function ScenarioDemo() {
               </div>
               {/* 手机样机底部的输入框和横条：样机的一部分，置灰 */}
               {mobile && (
-                <div className="hidden flex-none px-3 pb-4 pt-2 sm:block">
+                <div className="hidden flex-none border-t border-ink/[0.06] bg-white px-3 pb-4 pt-2 sm:block">
                   <div aria-hidden className="flex h-11 items-center gap-2 rounded-full bg-ink/[0.03] pl-4 pr-1.5 text-[13px] text-ink/40 shadow-[0_0_0_1px_rgba(29,29,31,0.08)]">
                     <span className="min-w-0 flex-1 truncate">输入问题</span>
                     <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-ink/10 text-white">
@@ -345,24 +374,37 @@ export function ScenarioDemo() {
           </div>
         </div>
 
-        {/* 操作栏：放在调试台输入框的位置。对话是写好的，用户的动作由这里的按钮代替 */}
-        <div className="flex-none px-4 pb-4 pt-2 md:px-6">
-          <div className="mx-auto max-w-[840px] rounded-2xl bg-white px-4 pb-3 pt-3 shadow-[0_0_0_1px_rgba(29,29,31,0.1),0_2px_6px_rgba(29,29,31,0.04)]">
-            <p role="status" className={`text-[13px] leading-[1.6] ${note ? 'text-[#234880]' : 'text-ink/65'}`}>
+        {/* 操作栏：外形和上下两层结构对齐调试台输入框，但诚实呈现为预设剧本操作器而非可打字的假输入框 */}
+        <div className={`flex-none px-4 md:px-6 ${mobile ? 'pb-3 pt-1.5' : 'pb-4 pt-2'}`}>
+          <div className="mx-auto max-w-[840px] rounded-2xl border border-ink/15 bg-white shadow-[0_2px_6px_rgba(29,29,31,0.05),0_8px_24px_rgba(29,29,31,0.06)]">
+            <p
+              role="status"
+              className={`px-4 pt-3.5 text-[14px] leading-[1.6] ${note ? 'text-[#234880]' : 'text-ink/55'}`}
+            >
               {note || '对话是写好的，不能打字。用下面的操作代替用户，看程序怎么处理。'}
             </p>
-            <div role="group" aria-label="试一个操作" className="mt-2.5 flex flex-wrap gap-2">
-              {prompts.map((p) => (
-                <button
-                  key={p.label}
-                  type="button"
-                  disabled={p.off}
-                  onClick={p.run}
-                  className="h-8 whitespace-nowrap rounded-lg bg-ink/[0.05] px-3 text-[13px] text-ink/80 transition-colors duration-200 ease-apple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20 enabled:hover:bg-ink/[0.09] enabled:hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  {p.label}
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 pb-2.5 pt-2.5">
+              <div role="group" aria-label="试一个操作" className="flex flex-wrap items-center gap-1.5">
+                {prompts.map((p, i) => (
+                  <button
+                    key={p.label}
+                    type="button"
+                    disabled={p.off}
+                    onClick={p.run}
+                    className={`h-8 whitespace-nowrap rounded-lg px-3 text-[13px] transition-colors duration-200 ease-apple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20 disabled:cursor-not-allowed disabled:opacity-40 ${
+                      i === 0
+                        ? 'border border-ink/15 bg-white font-medium text-ink/85 enabled:hover:border-ink/25 enabled:hover:bg-ink/[0.03] enabled:hover:text-ink'
+                        : 'bg-ink/[0.05] text-ink/80 enabled:hover:bg-ink/[0.09] enabled:hover:text-ink'
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+              <span className="hidden h-8 flex-none items-center gap-1.5 rounded-lg bg-ink/[0.05] px-2.5 text-[12.5px] text-ink/60 sm:flex">
+                <Icons.lock />
+                预设剧本 · 不可输入
+              </span>
             </div>
           </div>
         </div>
@@ -394,7 +436,7 @@ export function ScenarioDemo() {
           </button>
         </div>
         <p className="flex-none border-b border-ink/[0.06] px-5 pb-3 text-[12.5px] leading-[1.7] text-ink/70">
-          用户只看到对话；这里是同一时间程序、Claude 和银行之间发生的事。
+          用户只看到对话；这里同步记录程序、Claude 与银行之间的每一步。
         </p>
         <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">
           {/* 工单状态图：当前状态高亮，跟着页签和按钮走 */}
