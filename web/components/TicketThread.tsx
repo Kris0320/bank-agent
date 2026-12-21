@@ -5,7 +5,7 @@
 // 两个页签共用：「和 agent 对话」里第一张（等确认）合进了冲突回答卡，从第二张开始画；
 // 「银行系统出故障时」从第一张开始画。
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BotTurn, ThinkingDots } from '@/components/Chat';
+import { BotTurn, ThinkingDots, type SurfaceMode } from '@/components/Chat';
 import { TicketCard } from '@/components/TicketCard';
 import type { Action, Status, TicketView } from '@/lib/tickets';
 
@@ -55,6 +55,7 @@ export function TicketThread({
   waiting,
   mobile,
   avatar,
+  surface = 'clean',
   onAction,
   onSupport,
 }: {
@@ -65,6 +66,7 @@ export function TicketThread({
   waiting: boolean; // 正在等服务端（提交中、核实中）：最后显示跳动的点
   mobile: boolean;
   avatar: boolean;
+  surface?: SurfaceMode;
   onAction: (action: Action) => void;
   onSupport: () => void;
 }) {
@@ -73,13 +75,14 @@ export function TicketThread({
       {steps.slice(from, to).map((step, i) => (
         // key 带上位置：新追加的卡才播放淡入，旧卡不动（规则：只动新内容）
         <div key={from + i} className="conv-bot-reply">
-          <BotTurn avatar={avatar}>
+          <BotTurn avatar={avatar} surface={surface}>
             <TicketCard
               ticket={ticket}
               status={step.status}
               chosen={step.chosen}
               superseded={from + i < steps.length - 1 || waiting}
               mobile={mobile}
+              surface={surface}
               onAction={onAction}
               onSupport={onSupport}
             />
@@ -87,8 +90,8 @@ export function TicketThread({
         </div>
       ))}
       {waiting && to === undefined && (
-        <BotTurn avatar={avatar}>
-          <ThinkingDots label="正在等银行回应" />
+        <BotTurn avatar={avatar} surface={surface}>
+          <ThinkingDots label="正在等银行回应" surface={surface} />
         </BotTurn>
       )}
     </>

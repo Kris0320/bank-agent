@@ -10,6 +10,7 @@
 //   底部按钮：只有冲突卡有（不提交 / 确认提交）
 // 宽度按卡片类型：状态卡 420；冲突对照表算表格，用 736。
 import type { Card, Lang } from '@/lib/agent-core';
+import type { SurfaceMode } from '@/components/Chat';
 import { CARD_W, Disc, type Icon } from '@/components/TicketCard';
 
 const BLUE = '#3a6fb8';
@@ -29,6 +30,7 @@ const T = {
       fields.length ? `只有${fields.join('、')}不同，以哪边为准要由客服核实。` : '以哪边为准要由客服核实。',
     core: '核心系统',
     recon: '对账系统',
+    system: '系统',
     statusLabel: '状态',
     guidance: '银行指引',
     issue: {
@@ -55,6 +57,7 @@ const T = {
         : 'Customer service decides which is right.',
     core: 'Core system',
     recon: 'Reconciliation',
+    system: 'System',
     statusLabel: 'Status',
     guidance: 'Bank guidance',
     issue: {
@@ -99,10 +102,17 @@ type Safety = Extract<Card, { kind: 'safety' }>;
 // 有任何一张程序卡片，这一轮就用卡片回复；否则用纯文字气泡
 export const needsCard = (cards: Card[]) => cards.length > 0;
 
-function TxBlock({ tx, showId }: { tx: Tx; showId: boolean }) {
+const INNER_WELL = {
+  clean: 'rounded-xl bg-surface',
+  // 100% 实色极浅中性灰（#F2F3F6，不带透明度避免被底图吃色，Figma 吸色严格一致）+ 轻柔左上微凹内影
+  ambient:
+    'rounded-xl bg-[#F2F3F6] ring-1 ring-ink/[0.05] shadow-[inset_1px_1.5px_3px_rgba(29,29,31,0.07),inset_-1px_-1px_1.5px_rgba(255,255,255,0.95)]',
+} as const;
+
+function TxBlock({ tx, showId, surface }: { tx: Tx; showId: boolean; surface: SurfaceMode }) {
   const t = T[tx.lang];
   return (
-    <div className="rounded-xl bg-surface px-4 py-3 text-[13px] leading-[1.5]">
+    <div className={`${INNER_WELL[surface]} px-4 py-3 text-[13px] leading-[1.5]`}>
       {showId && (
         <p className="mb-1.5 font-medium text-ink/85">
           {tx.id} · <StatusText status={tx.status} lang={tx.lang} />
@@ -134,12 +144,52 @@ function conflictRows(c: Conflict) {
   ];
 }
 
-function ConflictTable({ c }: { c: Conflict }) {
+function ConflictTable({ c, surface }: { c: Conflict; surface: SurfaceMode }) {
   const t = T[c.lang];
   const rows = conflictRows(c);
+  const systems = [
+    { name: t.core, pick: (r: (typeof rows)[number]) => r.a },
+    { name: t.recon, pick: (r: (typeof rows)[number]) => r.b },
+  ];
   return (
-    <div className="rounded-xl bg-surface px-4 py-3">
-      <table className="w-full text-left text-[13px] leading-[1.5]">
+    <div className={`${INNER_WELL[surface]} px-4 py-3`}>
+      {/* 桌面/平板宽屏：2 行 × 5 列标准银行对账横表（省约 40% 高度，上下紧贴一眼对比差异） */}
+      <table className="hidden w-full border-collapse text-left text-[13px] leading-[1.5] sm:table">
+        <thead>
+          <tr className="border-b border-ink/[0.06] text-ink/60">
+            <th className="pb-2 pr-4 font-normal">{t.system}</th>
+            {rows.map((r) => (
+              <th key={r.key} className="pb-2 pr-4 font-normal last:pr-0">
+                {r.label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-ink/[0.05]">
+          {systems.map((sys) => (
+            <tr key={sys.name}>
+              <th className="whitespace-nowrap py-2 pr-4 font-medium text-ink/70">{sys.name}</th>
+              {rows.map((r) => {
+                const diff = r.a !== r.b;
+                return (
+                  <td
+                    key={r.key}
+                    className={`py-2 pr-4 font-medium last:pr-0 ${
+                      r.key === 'date' || r.key === 'amount' ? 'whitespace-nowrap tabular-nums' : '[overflow-wrap:anywhere]'
+                    } ${diff ? '' : 'text-ink/85'}`}
+                    style={diff ? { color: BLUE } : undefined}
+                  >
+                    {sys.pick(r)}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      {/* 手机窄屏：自动回落为 2 列竖向对照表，避免 5 列挤压变形 */}
+      <table className="w-full text-left text-[13px] leading-[1.5] sm:hidden">
         <thead>
           <tr className="text-ink/65">
             <th className="w-[28%] pb-1 font-normal" />
@@ -154,7 +204,11 @@ function ConflictTable({ c }: { c: Conflict }) {
               <tr key={r.key}>
                 <th className="py-0.5 font-normal text-ink/65">{r.label}</th>
                 {[r.a, r.b].map((v, i) => (
-                  <td key={i} className={`py-0.5 font-medium [overflow-wrap:anywhere] ${r.key === 'date' ? 'whitespace-nowrap' : ''} ${diff ? '' : 'text-ink/85'}`} style={diff ? { color: BLUE } : undefined}>
+                  <td
+                    key={i}
+                    className={`py-0.5 font-medium [overflow-wrap:anywhere] ${r.key === 'date' ? 'whitespace-nowrap' : ''} ${diff ? '' : 'text-ink/85'}`}
+                    style={diff ? { color: BLUE } : undefined}
+                  >
                     {v}
                   </td>
                 ))}
@@ -167,17 +221,14 @@ function ConflictTable({ c }: { c: Conflict }) {
   );
 }
 
-function GuidanceBlock({ g }: { g: Guidance }) {
+function GuidanceBlock({ g, surface }: { g: Guidance; surface: SurfaceMode }) {
   const t = T[g.lang];
   return (
     <div>
       <p className="text-[13.5px] font-medium text-ink/85">
         {t.guidance} · {t.issue[g.issue] ?? g.issue}
       </p>
-      <ol
-        className="mt-1.5 space-y-1.5 rounded-xl px-4 py-3 text-[14px] leading-[1.6] text-ink/80"
-        style={{ background: '#F4F4F6' }}
-      >
+      <ol className={`mt-1.5 space-y-1.5 px-4 py-3 text-[14px] leading-[1.6] text-ink/80 ${INNER_WELL[surface]}`}>
         {splitGuidance(g.text, g.lang).map((item, i) => (
           <li key={i} className="flex gap-2">
             <span className="flex-none text-ink/65">{i + 1}.</span>
@@ -213,11 +264,13 @@ export function ResponseCard({
   cards,
   lang,
   footer,
+  surface = 'clean',
 }: {
   answer: string;
   cards: Card[];
   lang: Lang;
   footer?: React.ReactNode;
+  surface?: SurfaceMode;
 }) {
   const t = T[lang];
   const txs = cards.filter((c): c is Tx => c.kind === 'transaction');
@@ -252,9 +305,13 @@ export function ResponseCard({
   return (
     <section
       aria-label={label}
-      // 宽度按卡片类型：冲突对照表 736，其余状态卡 420
+      // 宽度按卡片类型：冲突对照表 736，其余状态卡 420；光影模式用 72% 透白毛玻璃 + 半透内槽，简洁模式用实心纯白卡
       style={{ width: conflict ? CARD_W.wide : CARD_W.default, maxWidth: '100%' }}
-      className="rounded-2xl rounded-tl-md bg-white p-4 shadow-[0_0_0_1px_rgba(29,29,31,0.10),0_2px_6px_rgba(29,29,31,0.04)]"
+      className={
+        surface === 'ambient'
+          ? 'rounded-2xl rounded-tl-md border-t border-l border-t-white/95 border-l-white/90 border-r border-b border-r-white/45 border-b-white/40 bg-[linear-gradient(145deg,rgba(255,255,255,0.62)_0%,rgba(255,255,255,0.40)_54%,rgba(255,255,255,0.52)_100%)] p-4 backdrop-blur-2xl backdrop-saturate-[145%] shadow-[4px_10px_28px_rgba(30,41,59,0.085),1px_2px_4px_rgba(15,23,42,0.045),inset_1px_1px_1px_rgba(255,255,255,0.96)]'
+          : 'rounded-2xl rounded-tl-md bg-white p-4 shadow-[0_0_0_1px_rgba(29,29,31,0.10),0_2px_6px_rgba(29,29,31,0.04)]'
+      }
     >
       {/* 有灰底内容块的卡：图标只跟标题放在一行，描述和下面所有内容共用卡片左边缘。
           （短状态卡才让描述缩进对齐标题，见 TicketCard） */}
@@ -270,16 +327,15 @@ export function ResponseCard({
       )}
 
       <div className="mt-3 space-y-3">
-        {conflict && <ConflictTable c={conflict} />}
+        {conflict && <ConflictTable c={conflict} surface={surface} />}
         {txs.map((tx) => (
-          <TxBlock key={tx.id} tx={tx} showId={txs.length > 1} />
+          <TxBlock key={tx.id} tx={tx} showId={txs.length > 1} surface={surface} />
         ))}
         {guidance.map((g) =>
           guidanceIsTitle ? (
             <ol
               key={g.issue}
-              className="space-y-1.5 rounded-xl px-4 py-3 text-[14px] leading-[1.6] text-ink/80"
-              style={{ background: '#F4F4F6' }}
+              className={`space-y-1.5 px-4 py-3 text-[14px] leading-[1.6] text-ink/80 ${INNER_WELL[surface]}`}
             >
               {splitGuidance(g.text, g.lang).map((item, i) => (
                 <li key={i} className="flex gap-2">
@@ -292,7 +348,7 @@ export function ResponseCard({
               ))}
             </ol>
           ) : (
-            <GuidanceBlock key={g.issue} g={g} />
+            <GuidanceBlock key={g.issue} g={g} surface={surface} />
           ),
         )}
         {safety && <SafetyBlock s={safety} />}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Info, Monitor, Smartphone, X } from 'lucide-react';
 import { CARD_W } from '@/components/TicketCard';
 import { TicketThread, useTicketSteps } from '@/components/TicketThread';
 import { TraceTimeline, applyTicketEvents } from '@/components/TraceTimeline';
@@ -57,6 +58,7 @@ export function ScenarioDemo() {
   const [ticket, setTicket] = useState<TicketView | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [switching, setSwitching] = useState(false);
+  const [tipDismissed, setTipDismissed] = useState(false);
   const [bypassing, setBypassing] = useState(false);
   const { steps, choose } = useTicketSteps(ticket);
   const [typed, setTyped] = useState(false);
@@ -83,6 +85,7 @@ export function ScenarioDemo() {
   const start = useCallback(async (next: Scenario) => {
     setScenario(next);
     setTyped(false);
+    setTipDismissed(false);
     setNote('');
     setSwitching(true);
     setBypassing(false);
@@ -243,30 +246,42 @@ export function ScenarioDemo() {
   return (
     <div className="flex h-full">
       <section aria-label="场景演示" className="flex min-w-0 flex-1 flex-col bg-[#F6F7F9]">
-        <div className={`flex-none border-b border-ink/[0.08] bg-white px-4 md:px-6 ${mobile ? 'space-y-2 pt-3' : 'space-y-3 pt-4'}`}>
-          {/* 照 Claude Console / Cloudflare：标题下一行灰字说明，再下面一行控制 */}
+        <div className={`flex-none border-b border-ink/[0.08] bg-white px-4 pt-3 md:px-6 ${mobile ? 'space-y-2' : 'space-y-2.5'}`}>
+          {/* 照 Claude Console / Cloudflare：标题行与全站共用统一 12px 顶基线，切换页面零抖动 */}
           <PageHeader
-            className="flex-nowrap"
             title="银行系统出故障时"
             badge="预设对话"
             desc={mobile ? undefined : '工单发出去以后，银行可能拒绝、没有回应，或者回应丢了。选一种银行的回应，再用底部的操作推进对话。'}
             hideDescOnMobile
             actions={
               <>
-                <div role="group" aria-label="预览设备" className="hidden h-8 items-center rounded-lg bg-ink/[0.05] p-0.5 sm:flex">
-                  {[false, true].map((m) => (
-                    <button
-                      key={String(m)}
-                      type="button"
-                      aria-pressed={mobile === m}
-                      onClick={() => setMobile(m)}
-                      className={`flex h-full items-center rounded-md px-2.5 text-[13px] transition-colors duration-200 ease-apple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20 ${
-                        mobile === m ? 'bg-white font-medium text-ink shadow-[0_0_0_1px_rgba(29,29,31,0.08)]' : 'text-ink/70 hover:text-ink'
-                      }`}
-                    >
-                      {m ? '手机' : '网页'}
-                    </button>
-                  ))}
+                <div
+                  role="group"
+                  aria-label="预览设备"
+                  className="hidden h-8 items-center rounded-lg border border-ink/[0.08] bg-ink/[0.04] p-0.5 sm:flex"
+                >
+                  {([
+                    [false, '网页', Monitor],
+                    [true, '手机', Smartphone],
+                  ] as const).map(([m, label, Icon]) => {
+                    const active = mobile === m;
+                    return (
+                      <button
+                        key={String(m)}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setMobile(m)}
+                        className={`flex h-full items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-[12.5px] transition-all duration-200 ease-apple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20 ${
+                          active
+                            ? 'bg-white font-medium text-ink shadow-[0_1px_2px_rgba(29,29,31,0.08),0_0_0_1px_rgba(29,29,31,0.09)]'
+                            : 'text-ink/60 hover:text-ink'
+                        }`}
+                      >
+                        <Icon className="h-3.5 w-3.5 flex-none opacity-75" strokeWidth={1.9} />
+                        <span>{label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
                 <button type="button" onClick={() => start(scenario)} disabled={submitting || switching || bypassing} className={BTN_GHOST}>
                   <Icons.refresh />
@@ -314,15 +329,30 @@ export function ScenarioDemo() {
           </div>
         </div>
 
-        {/* 当前场景观察要点：贴合浅灰工作区顶部 */}
-        <div className="flex-none border-b border-ink/[0.06] bg-white/60 px-4 py-2.5 md:px-6">
-          <p className="text-[14px] leading-[1.6] text-ink/70">{active.watch}</p>
-        </div>
-
-        {/* 对话：浅灰画布衬托纯白工单卡与手机样机 */}
-        <div className={`min-h-0 flex-1 ${mobile ? 'sm:px-4 sm:py-3 md:px-6' : ''}`}>
-          {/* 对话区域居中（和调试台一样）；标题、页签、说明仍然贴左，右上角按钮贴右 */}
-          <div className="flex h-full justify-center">
+        {/* 对话：浅灰画布衬托标准信息提示条、纯白工单卡与手机样机 */}
+        <div className={`min-h-0 flex-1 ${mobile ? 'flex flex-col sm:px-4 sm:py-3 md:px-6' : ''}`}>
+          {/* 手机模式下把标准信息提示条放在样机上方居中对齐（可关闭，切换场景自动重新提示） */}
+          {mobile && !tipDismissed && (
+            <div className="mx-auto mb-2.5 w-full max-w-[840px] flex-none px-4 sm:px-0">
+              <div
+                role="note"
+                className="flex items-start gap-2 rounded-xl border border-[#3a6fb8]/[0.16] bg-[#3a6fb8]/[0.055] py-2 pl-3.5 pr-2.5 text-[13px] leading-[1.6] text-[#234880]"
+              >
+                <Info size={15} strokeWidth={2} aria-hidden className="mt-[2.5px] flex-none text-[#3a6fb8]" />
+                <p className="min-w-0 flex-1">{active.watch}</p>
+                <button
+                  type="button"
+                  onClick={() => setTipDismissed(true)}
+                  aria-label="关闭场景提示"
+                  className="flex h-6 w-6 flex-none items-center justify-center rounded-md text-[#234880]/55 transition-colors hover:bg-[#3a6fb8]/[0.10] hover:text-[#234880] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3a6fb8]/30"
+                >
+                  <X size={14} strokeWidth={2} aria-hidden />
+                </button>
+              </div>
+            </div>
+          )}
+          {/* 对话区域居中（和调试台一样）；标题、页签贴左，右上角按钮贴右 */}
+          <div className={`flex justify-center ${mobile ? 'min-h-0 flex-1' : 'h-full'}`}>
             <div
               className={`flex h-full w-full min-w-0 flex-col overflow-hidden ${
                 mobile
@@ -338,6 +368,24 @@ export function ScenarioDemo() {
               )}
               <div ref={chatRef} className={`min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin] ${mobile ? 'px-3 py-3' : 'px-4 pb-5 pt-4 md:px-6'}`}>
                 <div aria-busy={switching} className={`space-y-5 transition-opacity duration-150 ${switching ? 'pointer-events-none opacity-60' : ''}`}>
+                  {/* 标准 B 端信息提示组件（Info Alert Callout：规范 ⓘ 图标 + 右侧可关闭按钮） */}
+                  {!mobile && !tipDismissed && (
+                    <div
+                      role="note"
+                      className="flex items-start gap-2.5 rounded-xl border border-[#3a6fb8]/[0.16] bg-[#3a6fb8]/[0.055] py-2.5 pl-3.5 pr-2.5 text-[13.5px] leading-[1.6] text-[#234880]"
+                    >
+                      <Info size={16} strokeWidth={2} aria-hidden className="mt-[2.5px] flex-none text-[#3a6fb8]" />
+                      <p className="min-w-0 flex-1">{active.watch}</p>
+                      <button
+                        type="button"
+                        onClick={() => setTipDismissed(true)}
+                        aria-label="关闭场景提示"
+                        className="flex h-6 w-6 flex-none items-center justify-center rounded-md text-[#234880]/55 transition-colors hover:bg-[#3a6fb8]/[0.10] hover:text-[#234880] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3a6fb8]/30"
+                      >
+                        <X size={14} strokeWidth={2} aria-hidden />
+                      </button>
+                    </div>
+                  )}
                   <UserTurn avatar={!mobile}>T4000 是什么情况？</UserTurn>
                   {/* 一轮回复 = 一张卡片：等确认的工单卡本身就写明了两个系统不一致，不再在上面另加文字气泡 */}
                   {thread && <TicketThread {...thread} to={1} />}

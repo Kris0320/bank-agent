@@ -24,8 +24,8 @@ export function PageHeader({
   hideDescOnMobile?: boolean;
 }) {
   return (
-    <div className={`flex flex-wrap justify-between gap-x-6 gap-y-3 ${desc ? 'items-start' : 'items-center'} ${className}`}>
-      <div className="min-w-0 max-w-[80ch]">
+    <div className={className}>
+      <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <div className="flex min-w-0 items-center gap-2.5">
           <h1 className="flex-none text-[22px] font-semibold leading-[1.35] text-ink">{title}</h1>
           {badge && (
@@ -33,11 +33,11 @@ export function PageHeader({
           )}
           {meta && <span className="hidden truncate text-[13px] tabular-nums text-ink/65 md:block">{meta}</span>}
         </div>
-        {desc && (
-          <p className={`mt-1.5 text-[14px] leading-[1.7] text-ink/70 ${hideDescOnMobile ? 'hidden md:block' : ''}`}>{desc}</p>
-        )}
+        {actions && <div className="flex flex-none items-center gap-1">{actions}</div>}
       </div>
-      {actions && <div className="flex flex-none items-center gap-1">{actions}</div>}
+      {desc && (
+        <p className={`mt-1.5 max-w-[80ch] text-[14px] leading-[1.7] text-ink/70 ${hideDescOnMobile ? 'hidden md:block' : ''}`}>{desc}</p>
+      )}
     </div>
   );
 }

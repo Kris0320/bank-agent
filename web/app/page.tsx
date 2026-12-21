@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { Info } from 'lucide-react';
 import { LiveDemo } from '@/components/LiveDemo';
 import { ScenarioDemo } from '@/components/ScenarioDemo';
 import { EvalView } from '@/components/EvalView';
-import { OverviewView } from '@/components/OverviewView';
+import { OverviewView, ProjectBackgroundModal } from '@/components/OverviewView';
 import { GuardrailsView } from '@/components/GuardrailsView';
 import { DifyView } from '@/components/DifyView';
 import { ChangelogModal, RELEASES } from '@/components/ChangelogModal';
@@ -113,6 +114,7 @@ export default function Page() {
   // 调试台、场景演示首次进入时才挂载，避免打开概览就发接口；挂载后保持在 DOM 里，切走不丢状态
   const [mounted, setMounted] = useState<{ live: boolean; scenarios: boolean }>({ live: false, scenarios: false });
   const [changelogOpen, setChangelogOpen] = useState(false);
+  const [bgOpen, setBgOpen] = useState(false);
   // 桌面端左侧栏支持收起为纯图标窄栏（64px），记住用户偏好
   const [collapsed, setCollapsed] = useState(false);
   useEffect(() => {
@@ -372,20 +374,28 @@ export default function Page() {
           {/* 报表与评估页（照 CodeArts 布局架构）：
               顶部纯白通栏贴左放页头与三级页内导航（吸顶），下方铺极浅冷灰底板，模块卡片自适应铺满工作区宽度 */}
           <div hidden={!isReport}>
-            <header className="sticky top-0 z-20 border-b border-ink/[0.08] bg-white px-4 pt-4 md:px-6">
+            <header className="sticky top-0 z-20 border-b border-ink/[0.08] bg-white px-4 pt-3 md:px-6">
               <PageHeader
                 title={active.title}
                 badge={'badge' in active ? active.badge : undefined}
                 desc={active.intro}
                 actions={
                   'doc' in active ? (
-                    <a href={active.doc.href} target="_blank" rel="noreferrer" className={BTN_GHOST}>
-                      <Icons.doc />
-                      {active.doc.label}
-                      <span aria-hidden className="text-ink/40">
-                        ↗
-                      </span>
-                    </a>
+                    <>
+                      {view === 'overview' && (
+                        <button type="button" onClick={() => setBgOpen(true)} className={BTN_GHOST}>
+                          <Info size={14} strokeWidth={1.75} aria-hidden />
+                          项目背景
+                        </button>
+                      )}
+                      <a href={active.doc.href} target="_blank" rel="noreferrer" className={BTN_GHOST}>
+                        <Icons.doc />
+                        {active.doc.label}
+                        <span aria-hidden className="text-ink/40">
+                          ↗
+                        </span>
+                      </a>
+                    </>
                   ) : undefined
                 }
               />
@@ -417,15 +427,21 @@ export default function Page() {
               )}
             </header>
             <div className="px-4 py-5 pb-12 md:px-6">
-              {view === 'overview' && (
-                <OverviewView tab={currentTab} onOpenChangelog={() => setChangelogOpen(true)} />
-              )}
+              {view === 'overview' && <OverviewView tab={currentTab} />}
               {view === 'guardrails' && <GuardrailsView tab={currentTab} />}
               {view === 'eval' && <EvalView tab={currentTab} />}
               {view === 'dify' && <DifyView tab={currentTab} />}
             </div>
           </div>
         </main>
+      <ProjectBackgroundModal
+        open={bgOpen}
+        onClose={() => setBgOpen(false)}
+        onOpenChangelog={() => {
+          setBgOpen(false);
+          setChangelogOpen(true);
+        }}
+      />
       <ChangelogModal open={changelogOpen} onClose={() => setChangelogOpen(false)} />
     </div>
   );

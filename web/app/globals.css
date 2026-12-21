@@ -10,11 +10,11 @@ body {
 @keyframes conv-turn-enter {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(8px) scale(0.985);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
   }
 }
 
@@ -25,16 +25,32 @@ body {
 @keyframes conv-bot-reply {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(8px) scale(0.985);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
   }
 }
 
 .conv-bot-reply {
   animation: conv-bot-reply 320ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+@keyframes popover-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.popover-enter {
+  transform-origin: bottom left;
+  animation: popover-enter 180ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
 }
 
 @keyframes conv-dot-bounce {
@@ -67,10 +83,836 @@ body {
   animation-delay: 0.32s;
 }
 
+/* 调试台输入框微动效：顺着左上晨光缓缓斜落的蓝白光粒、顶缘柔光微聚、折线脉冲与思考态 360° 绕圈 */
+@keyframes composer-mote-fall {
+  0% {
+    transform: translate3d(-7px, -14px, 0) scale(0.75);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.85;
+  }
+  78% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate3d(5px, 6px, 0) scale(0.9);
+    opacity: 0;
+  }
+}
+
+@keyframes composer-rim-gather {
+  0%,
+  100% {
+    opacity: 0.42;
+    transform: scaleX(0.96);
+  }
+  50% {
+    opacity: 0.82;
+    transform: scaleX(1.03);
+  }
+}
+
+@keyframes composer-trace-flow {
+  0% {
+    stroke-dashoffset: 180;
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.9;
+  }
+  80% {
+    opacity: 0.75;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+/* 地下铁轨 3 节编组微光地铁列车：沿陶瓷岛屿主干线平稳穿梭（常态悠缓，思考态提速） */
+@keyframes metro-train-east {
+  0% {
+    stroke-dashoffset: 960;
+    opacity: 0;
+  }
+  5% {
+    opacity: 1;
+  }
+  92% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes metro-train-west {
+  0% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+  7% {
+    opacity: 0.95;
+  }
+  90% {
+    opacity: 0.95;
+  }
+  100% {
+    stroke-dashoffset: 560;
+    opacity: 0;
+  }
+}
+
+@keyframes composer-orbit-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes composer-busy-glow {
+  0%,
+  100% {
+    box-shadow: -4px -4px 10px rgba(255, 255, 255, 0.88), 2px 3px 5px rgba(15, 23, 42, 0.16), 5px 10px 16px rgba(15, 23, 42, 0.13), 0 10px 28px rgba(59, 130, 246, 0.22);
+  }
+  50% {
+    box-shadow: -4px -4px 12px rgba(255, 255, 255, 0.96), 2px 4px 6px rgba(15, 23, 42, 0.16), 6px 12px 20px rgba(15, 23, 42, 0.14), 0 12px 36px rgba(59, 130, 246, 0.30);
+  }
+}
+
+@keyframes composer-node-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.composer-mote-1 {
+  animation: composer-mote-fall 5.4s ease-in-out infinite;
+}
+
+.composer-mote-2 {
+  animation: composer-mote-fall 6.2s ease-in-out 1.3s infinite;
+}
+
+.composer-mote-3 {
+  animation: composer-mote-fall 4.9s ease-in-out 2.5s infinite;
+}
+
+.composer-mote-4 {
+  animation: composer-mote-fall 5.8s ease-in-out 0.7s infinite;
+}
+
+.composer-mote-5 {
+  animation: composer-mote-fall 6.6s ease-in-out 3.1s infinite;
+}
+
+.composer-mote-6 {
+  animation: composer-mote-fall 5.2s ease-in-out 1.9s infinite;
+}
+
+.composer-rim-glow {
+  animation: composer-rim-gather 5.2s ease-in-out infinite;
+}
+
+.composer-trace-idle {
+  stroke-dasharray: 26 160;
+  animation: composer-trace-flow 5.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.composer-trace-busy {
+  stroke-dasharray: 34 150;
+  animation: composer-trace-flow 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.metro-train-main-idle {
+  stroke-dasharray: 8.5 2.4 8 2.4 7.5 935;
+  animation: metro-train-east 12.5s linear infinite;
+}
+
+.metro-train-main-win-idle {
+  stroke-dasharray: 5 5.9 4.5 5.9 4 938.5;
+  animation: metro-train-east 12.5s linear infinite;
+}
+
+.metro-train-main-busy {
+  stroke-dasharray: 9.5 2.4 9 2.4 8.5 932;
+  animation: metro-train-east 3s linear infinite;
+}
+
+.metro-train-main-win-busy {
+  stroke-dasharray: 5.5 6.4 5 6.4 4.5 936;
+  animation: metro-train-east 3s linear infinite;
+}
+
+.metro-train-sub-idle {
+  stroke-dasharray: 7.5 2.2 7 548;
+  animation: metro-train-west 9.8s linear -3.4s infinite;
+}
+
+.metro-train-sub-win-idle {
+  stroke-dasharray: 4.2 5.5 3.8 551.2;
+  animation: metro-train-west 9.8s linear -3.4s infinite;
+}
+
+.metro-train-sub-busy {
+  stroke-dasharray: 8.5 2.2 8 546;
+  animation: metro-train-west 2.4s linear -0.8s infinite;
+}
+
+.metro-train-sub-win-busy {
+  stroke-dasharray: 4.8 5.9 4.4 549.6;
+  animation: metro-train-west 2.4s linear -0.8s infinite;
+}
+
+.composer-orbit {
+  animation: composer-orbit-spin 2.8s linear infinite;
+}
+
+.composer-busy-shell {
+  animation: composer-busy-glow 2.2s ease-in-out infinite;
+}
+
+.composer-node-busy {
+  animation: composer-node-pulse 1.4s ease-in-out infinite;
+}
+
+/* AI 玻璃光球头像右下方单向焦散微光呼吸（遵循左上→右下真实折射，不再四周泛彩色圈） */
+@keyframes ai-orb-caustic-breathe {
+  0%,
+  100% {
+    opacity: 0.65;
+    transform: translate3d(0, 0, 0) scale(0.96);
+  }
+  50% {
+    opacity: 0.95;
+    transform: translate3d(1px, 1px, 0) scale(1.05);
+  }
+}
+
+.ai-orb-caustic {
+  animation: ai-orb-caustic-breathe 4.4s ease-in-out infinite;
+}
+
+/* 光影模式天空微动效：使用容器宽度单位 cqw，任何宽屏/超宽屏都能完整飞过绝不中途消失；尾迹静止原地随飞机拉长 */
+@keyframes sky-plane-glide {
+  0% {
+    transform: translate3d(0cqw, 0, 0);
+    opacity: 0;
+  }
+  3% {
+    opacity: 1;
+  }
+  61% {
+    opacity: 1;
+  }
+  64% {
+    transform: translate3d(100cqw, 0, 0);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(100cqw, 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes sky-contrail-paint {
+  0% {
+    -webkit-mask-position: 99.75% 0;
+    mask-position: 99.75% 0;
+    opacity: 0;
+  }
+  3% {
+    opacity: 0.98;
+  }
+  64% {
+    -webkit-mask-position: 49.75% 0;
+    mask-position: 49.75% 0;
+    opacity: 0.96;
+  }
+  96% {
+    -webkit-mask-position: 15.5% 0;
+    mask-position: 15.5% 0;
+    opacity: 0.88;
+  }
+  100% {
+    -webkit-mask-position: 15.5% 0;
+    mask-position: 15.5% 0;
+    opacity: 0;
+  }
+}
+
+@keyframes sky-bird-loop {
+  0% {
+    transform: translate3d(104cqw, 38px, 0);
+    opacity: 0;
+  }
+  6% {
+    opacity: 0.86;
+  }
+  52% {
+    opacity: 0.82;
+  }
+  58% {
+    transform: translate3d(-12cqw, -58px, 0);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(-12cqw, -58px, 0);
+    opacity: 0;
+  }
+}
+
+/* 远景滨海飞鸟自然扇翅 + 轻柔滑翔起伏（彻底告别僵硬纸片感） */
+@keyframes bird-flap {
+  0%,
+  100% {
+    transform: scaleY(1) translateY(0px);
+  }
+  42% {
+    transform: scaleY(-0.55) translateY(1.8px);
+  }
+  70% {
+    transform: scaleY(0.85) translateY(-0.8px);
+  }
+}
+
+/* 局部雨云正下方的细密微缩自然雨：无缝平铺双层极细雨幕（数百道 0.7px × 5~8px 微小雨丝，60fps 零卡顿） */
+@keyframes sky-rain-tile-a {
+  from {
+    transform: translate3d(0, -120px, 0);
+  }
+  to {
+    transform: translate3d(0, 0px, 0);
+  }
+}
+
+@keyframes sky-rain-tile-b {
+  from {
+    transform: translate3d(0, -140px, 0);
+  }
+  to {
+    transform: translate3d(0, 0px, 0);
+  }
+}
+
+@keyframes sky-rain-gust-a {
+  0%,
+  100% {
+    transform: skewX(-13deg);
+  }
+  38% {
+    transform: skewX(-19deg);
+  }
+  72% {
+    transform: skewX(-10deg);
+  }
+}
+
+@keyframes sky-rain-gust-b {
+  0%,
+  100% {
+    transform: skewX(-17deg);
+  }
+  45% {
+    transform: skewX(-12deg);
+  }
+  78% {
+    transform: skewX(-22deg);
+  }
+}
+/* 积水在城市岛面扩散后的微光波纹 + 沿浮空岛左右边缘垂落入空的细丝飞瀑 */
+@keyframes water-ripple-ring {
+  0% {
+    transform: scaleX(0.35);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scaleX(1.65);
+    opacity: 0;
+  }
+}
+
+@keyframes water-spread-flow {
+  0% {
+    transform: scaleX(0.16) scaleY(0.15);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.92;
+  }
+  100% {
+    transform: scaleX(1) scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes waterfall-shimmer {
+  0% {
+    transform: translateY(-28px);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.78;
+  }
+  80% {
+    opacity: 0.52;
+  }
+  100% {
+    transform: translateY(72px);
+    opacity: 0;
+  }
+}
+
+@keyframes water-wave-slide-a {
+  0%,
+  100% {
+    transform: translateX(0px) scaleY(1);
+  }
+  50% {
+    transform: translateX(-18px) scaleY(1.12);
+  }
+}
+
+@keyframes water-wave-slide-b {
+  0%,
+  100% {
+    transform: translateX(0px) scaleY(1);
+  }
+  50% {
+    transform: translateX(16px) scaleY(0.92);
+  }
+}
+
+@keyframes waterfall-bead-drop {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.85);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.92;
+  }
+  85% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate3d(0, 44px, 0) scale(0.6);
+    opacity: 0;
+  }
+}
+/* 点击客机化作轻盈蓝金微光礼花星屑 */
+@keyframes plane-sparkle-pop {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.35);
+    opacity: 1;
+  }
+  55% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate3d(var(--sx), var(--sy), 0) scale(0.1);
+    opacity: 0;
+  }
+}
+
+@keyframes plane-ring-bloom {
+  0% {
+    transform: translate(-50%, -50%) scale(0.2);
+    opacity: 0.8;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2.1);
+    opacity: 0;
+  }
+}
+
+/* 大中华楼顶微缩直升机悬停时的柔和起伏与旋翼微闪 */
+@keyframes heli-hover-bob {
+  0%,
+  100% {
+    transform: translateY(-14px);
+  }
+  50% {
+    transform: translateY(-17px);
+  }
+}
+
+@keyframes heli-rotor-blur {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scaleX(0.75);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scaleX(1.12);
+  }
+}
+
+@keyframes sky-cloud-drift-1 {
+  0% {
+    transform: translate3d(-18%, 0, 0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.42;
+  }
+  85% {
+    opacity: 0.36;
+  }
+  100% {
+    transform: translate3d(118%, -14px, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes sky-cloud-drift-2 {
+  0% {
+    transform: translate3d(-24%, 0, 0);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.34;
+  }
+  82% {
+    opacity: 0.28;
+  }
+  100% {
+    transform: translate3d(116%, 10px, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes skyline-spire-glint {
+  0%,
+  100% {
+    opacity: 0.32;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.15);
+  }
+}
+
+@keyframes island-cloud-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.56;
+  }
+  50% {
+    transform: translate3d(10px, -2px, 0) scale(1.04);
+    opacity: 0.72;
+  }
+}
+
+.sky-plane {
+  will-change: transform, opacity;
+  animation: sky-plane-glide 34s linear -3s infinite;
+}
+
+.sky-contrail {
+  will-change: mask-position, opacity;
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    transparent 44%,
+    rgba(0, 0, 0, 0.35) 50%,
+    rgba(0, 0, 0, 0.92) 58%,
+    #000000 66.2%,
+    transparent 67.4%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    transparent 44%,
+    rgba(0, 0, 0, 0.35) 50%,
+    rgba(0, 0, 0, 0.92) 58%,
+    #000000 66.2%,
+    transparent 67.4%,
+    transparent 100%
+  );
+  -webkit-mask-size: 300% 100%;
+  mask-size: 300% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  animation: sky-contrail-paint 34s linear -3s infinite;
+}
+
+.sky-birds {
+  will-change: transform, opacity;
+  animation: sky-bird-loop 44s linear -24s infinite;
+}
+
+.bird-wing-1 {
+  transform-box: fill-box;
+  transform-origin: center 65%;
+  animation: bird-flap 0.92s ease-in-out infinite;
+}
+
+.bird-wing-2 {
+  transform-box: fill-box;
+  transform-origin: center 65%;
+  animation: bird-flap 1.06s ease-in-out -0.45s infinite;
+}
+
+.sky-rain-tile-a {
+  will-change: transform;
+  animation: sky-rain-tile-a 0.44s linear infinite;
+}
+
+.sky-rain-tile-b {
+  will-change: transform;
+  animation: sky-rain-tile-b 0.62s linear infinite;
+}
+
+.sky-rain-curtain-a {
+  transform-origin: top center;
+  animation: sky-rain-gust-a 3.8s ease-in-out infinite;
+}
+
+.sky-rain-curtain-b {
+  transform-origin: top center;
+  animation: sky-rain-gust-b 4.7s ease-in-out -1.4s infinite;
+}
+
+.water-spread {
+  animation: water-spread-flow 3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.water-ripple-1 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: water-ripple-ring 1.15s ease-out infinite;
+}
+
+.water-ripple-2 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: water-ripple-ring 1.35s ease-out -0.55s infinite;
+}
+
+.water-ripple-3 {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: water-ripple-ring 1.05s ease-out -0.25s infinite;
+}
+
+.water-wave-a {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: water-wave-slide-a 3.2s ease-in-out infinite;
+}
+
+.water-wave-b {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: water-wave-slide-b 4.1s ease-in-out -1.1s infinite;
+}
+
+.waterfall-shimmer-a {
+  animation: waterfall-shimmer 1.15s ease-in infinite;
+}
+
+.waterfall-shimmer-b {
+  animation: waterfall-shimmer 1.55s ease-in -0.62s infinite;
+}
+
+.waterfall-bead-1 {
+  animation: waterfall-bead-drop 1.05s ease-in infinite;
+}
+
+.waterfall-bead-2 {
+  animation: waterfall-bead-drop 1.28s ease-in -0.52s infinite;
+}
+.plane-sparkle {
+  animation: plane-sparkle-pop 860ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.plane-ring {
+  animation: plane-ring-bloom 620ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.heli-hover {
+  animation: heli-hover-bob 2.2s ease-in-out 420ms infinite;
+}
+
+.heli-rotor {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: heli-rotor-blur 160ms linear infinite;
+}
+
+.sky-cloud-1 {
+  will-change: transform, opacity;
+  animation: sky-cloud-drift-1 64s linear -22s infinite;
+}
+
+.sky-cloud-2 {
+  will-change: transform, opacity;
+  animation: sky-cloud-drift-2 82s linear -48s infinite;
+}
+
+.skyline-glint {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: skyline-spire-glint 4.4s ease-in-out infinite;
+}
+
+.island-cloud-l {
+  animation: island-cloud-float 16s ease-in-out infinite;
+}
+
+.island-cloud-r {
+  animation: island-cloud-float 20s ease-in-out -7s infinite reverse;
+}
+
+
+/* 浮空岛侧边真实瀑布式溢流：水痕冲刷、飞溅抛物线水珠、尾端水汽 */
+@keyframes spill-streak-fall {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  14% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(var(--fall, 100px));
+    opacity: 0;
+  }
+}
+
+@keyframes spill-spray-x {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(var(--dx, -14px));
+  }
+}
+
+@keyframes spill-spray-y {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  14% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateY(var(--dy, 20px));
+    opacity: 0;
+  }
+}
+
+@keyframes spill-mist-puff {
+  0%,
+  100% {
+    transform: translateY(0) scale(0.95);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translateY(5px) scale(1.12);
+    opacity: 0.95;
+  }
+}
+
+.spill-streak {
+  animation: spill-streak-fall var(--dur, 0.9s) linear var(--delay, 0s) infinite;
+}
+
+.spill-spray-x {
+  animation: spill-spray-x var(--dur, 1s) linear var(--delay, 0s) infinite;
+}
+
+.spill-spray-y {
+  animation: spill-spray-y var(--dur, 1s) cubic-bezier(0.45, 0, 0.9, 0.6) var(--delay, 0s) infinite;
+}
+
+.spill-mist-a {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spill-mist-puff 1.7s ease-in-out infinite;
+}
+
+.spill-mist-b {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spill-mist-puff 2.1s ease-in-out -0.8s infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .conv-turn-enter,
   .conv-bot-reply,
-  .conv-dot {
+  .popover-enter,
+  .conv-dot,
+  .composer-mote-1,
+  .composer-mote-2,
+  .composer-mote-3,
+  .composer-mote-4,
+  .composer-mote-5,
+  .composer-mote-6,
+  .composer-rim-glow,
+  .composer-trace-idle,
+  .composer-trace-busy,
+  .metro-train-main-idle,
+  .metro-train-main-win-idle,
+  .metro-train-main-busy,
+  .metro-train-main-win-busy,
+  .metro-train-sub-idle,
+  .metro-train-sub-win-idle,
+  .metro-train-sub-busy,
+  .metro-train-sub-win-busy,
+  .composer-orbit,
+  .composer-busy-shell,
+  .composer-node-busy,
+  .ai-orb-caustic,
+  .sky-plane,
+  .sky-contrail,
+  .sky-birds,
+  .bird-wing-1,
+  .bird-wing-2,
+  .sky-rain-tile-a,
+  .sky-rain-tile-b,
+  .sky-rain-curtain-a,
+  .sky-rain-curtain-b,
+  .spill-streak,
+  .spill-spray-x,
+  .spill-spray-y,
+  .spill-mist-a,
+  .spill-mist-b,
+  .water-spread,
+  .water-wave-a,
+  .water-wave-b,
+  .water-ripple-1,
+  .water-ripple-2,
+  .water-ripple-3,
+  .waterfall-shimmer-a,
+  .waterfall-shimmer-b,
+  .waterfall-bead-1,
+  .waterfall-bead-2,
+  .plane-sparkle,
+  .plane-ring,
+  .heli-hover,
+  .heli-rotor,
+  .sky-cloud-1,
+  .sky-cloud-2,
+  .skyline-glint,
+  .island-cloud-l,
+  .island-cloud-r {
     animation: none;
   }
 }

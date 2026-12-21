@@ -1,11 +1,11 @@
 'use client';
 
 // 「概览」页：30 秒看懂这个项目。内容都来自 docs/PRD.md 和 README，这里只是换成网页排版
-import { useState } from 'react';
-import { ArrowRight, ShieldAlert } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ArrowRight, ShieldAlert, X } from 'lucide-react';
 import { CASES, GROUPS, RUNS, VERSIONS } from '@/lib/eval';
-import { BTN_GHOST, Icons } from '@/components/Console';
-import { BOX, ModuleCard, ScrollBox, TD, TH, T_BODY, T_DESC, TestRefs } from '@/components/Report';
+import { Icons } from '@/components/Console';
+import { BOX, ModuleCard, ScrollBox, TD, TH, T_DESC, TestRefs } from '@/components/Report';
 
 const LATEST = RUNS[RUNS.length - 1];
 // 第五版之二的平均每问花费（PRD 第 5 节）和目标
@@ -410,7 +410,95 @@ function OverviewDashboard() {
   );
 }
 
-export function OverviewView({ tab = 'summary', onOpenChangelog }: { tab?: string; onOpenChangelog?: () => void }) {
+export function ProjectBackgroundModal({
+  open,
+  onClose,
+  onOpenChangelog,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onOpenChangelog?: () => void;
+}) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="project-bg-title"
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/45 p-4 backdrop-blur-[2px]"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-[560px] overflow-hidden rounded-2xl border border-ink/[0.08] bg-white shadow-[0_20px_56px_rgba(15,23,42,0.18)]"
+      >
+        <div className="flex items-center justify-between gap-3 border-b border-ink/[0.06] px-6 py-4">
+          <div className="flex items-center gap-2.5">
+            <h2 id="project-bg-title" className="text-[17px] font-semibold text-ink">
+              项目背景
+            </h2>
+            <span className="rounded-md bg-ink/[0.05] px-2 py-0.5 text-[11.5px] font-medium text-ink/60">
+              独立项目 · 模拟数据
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="关闭项目背景"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-ink/55 transition-colors hover:bg-ink/[0.05] hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20"
+          >
+            <X size={16} strokeWidth={2} aria-hidden />
+          </button>
+        </div>
+
+        <div className="divide-y divide-ink/[0.06] px-6 text-[14px] leading-[1.75] text-ink/80">
+          <section className="py-5">
+            <p className="mb-1.5 text-[15px] font-semibold text-ink">从哪里来</p>
+            <p>
+              我在银行 App 的 AI
+              助手项目里做体验设计，定过对话卡片的样式和类型，以及什么时候要用户确认、什么时候把任务交给正式的业务系统。这个项目是那份工作的延伸：把这些规则做成真正运行的
+              Agent，由程序执行，用测试证明。
+            </p>
+          </section>
+          <section className="py-5">
+            <p className="mb-1.5 text-[15px] font-semibold text-ink">它做什么</p>
+            <p>
+              一个面向交易查询与异常办理的银行助手 Agent：用户问一笔交易怎么了，它查记录、转述银行事先写好的指引；碰到它判断不了的，准备工单交给人。
+              <strong className="font-medium text-ink">重点不在回答多聪明，而在边界：</strong>
+              哪些事它自己做，哪些要用户确认，哪些交给人。
+            </p>
+          </section>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ink/[0.06] bg-ink/[0.02] px-6 py-3 text-[12.5px] text-ink/60">
+          <span>全部数据均为模拟，与任何真实银行无关</span>
+          {onOpenChangelog && (
+            <button
+              type="button"
+              onClick={onOpenChangelog}
+              className="inline-flex items-center gap-1.5 font-medium text-ink/75 transition-colors hover:text-ink focus-visible:outline-none focus-visible:underline"
+            >
+              <Icons.history />
+              查看界面改版历史 →
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function OverviewView({ tab = 'summary' }: { tab?: string }) {
   return (
     <div className="space-y-6">
       {tab === 'summary' && (
@@ -461,40 +549,6 @@ export function OverviewView({ tab = 'summary', onOpenChangelog }: { tab?: strin
                 </li>
               ))}
             </ol>
-          </ModuleCard>
-
-          <ModuleCard
-            id="background"
-            title="项目背景"
-            desc="这个独立练习项目从哪里来，以及它的边界定位。"
-            right={
-              onOpenChangelog ? (
-                <button type="button" onClick={onOpenChangelog} className={BTN_GHOST}>
-                  <Icons.history />
-                  查看改版历史
-                </button>
-              ) : undefined
-            }
-            flush
-          >
-            <div className={`grid text-[14px] leading-[1.7] ${T_BODY} md:grid-cols-2`}>
-              <div className="px-5 py-4">
-                <p className="mb-1.5 text-[15px] font-semibold text-ink">从哪里来</p>
-                <p className="text-ink/80">
-                  我在银行 App 的 AI
-                  助手项目里做体验设计，定过对话卡片的样式和类型，以及什么时候要用户确认、什么时候把任务交给正式的业务系统。这个项目是那份工作的延伸：把这些规则做成真正运行的
-                  Agent，由程序执行，用测试证明。
-                </p>
-              </div>
-              <div className="border-t border-ink/[0.08] px-5 py-4 md:border-l md:border-t-0">
-                <p className="mb-1.5 text-[15px] font-semibold text-ink">它做什么</p>
-                <p className="text-ink/80">
-                  一个面向交易查询与异常办理的银行助手 Agent：用户问一笔交易怎么了，它查记录、转述银行事先写好的指引；碰到它判断不了的，准备工单交给人。
-                  <strong className="font-medium text-ink">重点不在回答多聪明，而在边界：</strong>
-                  哪些事它自己做，哪些要用户确认，哪些交给人。
-                </p>
-              </div>
-            </div>
           </ModuleCard>
         </>
       )}

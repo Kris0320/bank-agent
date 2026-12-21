@@ -1,4 +1,5 @@
 import { Check, CircleAlert, CircleCheck, CircleMinus, CircleQuestionMark, CircleX, Clock, type LucideIcon } from 'lucide-react';
+import type { SurfaceMode } from '@/components/Chat';
 import type { Action, Status, TicketView } from '@/lib/tickets';
 
 // 对话里卡片的宽度档位，所有卡片和气泡都从这里取，不另写数字：
@@ -104,23 +105,28 @@ export function ActionButtons({
   mobile,
   chosen,
   superseded = false,
+  surface = 'clean',
   onPress,
 }: {
   buttons: ButtonSpec[];
   mobile: boolean;
   chosen?: Action;
   superseded?: boolean; // 下面已经有新卡了：整张锁住
+  surface?: SurfaceMode;
   onPress: (b: ButtonSpec) => void;
 }) {
   // 手机上竖排，主按钮在最上；网页上横排靠右，主按钮在最右
   const ordered = mobile ? buttons : [...buttons].reverse();
   const locked = chosen !== undefined || superseded;
+  const ambient = surface === 'ambient';
   return (
     <div className={`mt-3 flex gap-2 ${mobile ? 'flex-col' : 'flex-wrap justify-end'}`}>
       {ordered.map((b) => {
         const done = locked && b.do === chosen;
         const doneLabel = done ? DONE_LABEL[b.label === '重新提交' ? 'retry' : (chosen as string)] : null;
-        const base = `inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-4 text-[14px] font-medium transition-colors duration-200 ease-apple focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3a6fb8]/40 ${
+        const base = `inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-4 text-[14px] font-medium transition-[background-color,box-shadow,transform,color] duration-200 ease-apple ${
+          ambient ? 'active:translate-y-[0.5px]' : ''
+        } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3a6fb8]/40 ${
           mobile ? 'w-full' : 'flex-none'
         }`;
         if (locked)
@@ -129,7 +135,7 @@ export function ActionButtons({
               key={b.label}
               type="button"
               disabled
-              className={`${base} cursor-not-allowed text-ink/30 ${b.primary ? 'bg-ink/[0.06]' : 'border border-[rgba(29,29,31,0.10)] bg-white'}`}
+              className={`${base} cursor-not-allowed active:translate-y-0 text-ink/30 ${b.primary ? 'bg-ink/[0.06]' : 'border border-[rgba(29,29,31,0.10)] bg-white/80'}`}
             >
               {done && <CheckGlyph />}
               {doneLabel ?? b.label}
@@ -141,7 +147,13 @@ export function ActionButtons({
             type="button"
             onClick={() => onPress(b)}
             className={`${base} ${
-              b.primary ? 'bg-[#3a6fb8] text-white hover:bg-[#2e5ea4] active:bg-[#264d87]' : 'border bg-white hover:bg-[#3a6fb8]/[0.04]'
+              b.primary
+                ? ambient
+                  ? 'bg-[linear-gradient(155deg,#4278CC_0%,#3163B2_100%)] text-white shadow-[2px_4px_10px_rgba(49,99,178,0.24),inset_1px_1px_0_rgba(255,255,255,0.26)] hover:bg-[linear-gradient(155deg,#396EC2_0%,#2A58A3_100%)]'
+                  : 'bg-[#3a6fb8] text-white hover:bg-[#2e5ea4] active:bg-[#264d87]'
+                : ambient
+                  ? 'border bg-white/90 shadow-[1.5px_2px_4px_rgba(15,23,42,0.06),inset_1px_1px_0_rgba(255,255,255,0.95)] hover:bg-[#3a6fb8]/[0.05]'
+                  : 'border bg-white hover:bg-[#3a6fb8]/[0.04]'
             }`}
             style={b.primary ? undefined : { borderColor: `${BLUE}59`, color: BLUE_INK }}
           >
@@ -163,6 +175,7 @@ export function TicketCard({
   chosen,
   superseded,
   mobile,
+  surface = 'clean',
   onAction,
   onSupport,
 }: {
@@ -171,6 +184,7 @@ export function TicketCard({
   chosen?: Action;
   superseded?: boolean;
   mobile: boolean;
+  surface?: SurfaceMode;
   onAction: (action: Action) => void;
   onSupport: () => void;
 }) {
@@ -179,7 +193,11 @@ export function TicketCard({
     <section
       aria-label={copy.title}
       style={{ width: mobile ? CARD_W.mobile : CARD_W.default, maxWidth: '100%' }}
-      className="rounded-2xl rounded-tl-md bg-white p-4 shadow-[0_0_0_1px_rgba(29,29,31,0.10),0_2px_6px_rgba(29,29,31,0.04)]"
+      className={
+        surface === 'ambient'
+          ? 'rounded-2xl rounded-tl-md border-t border-l border-t-white/95 border-l-white/90 border-r border-b border-r-white/45 border-b-white/40 bg-[linear-gradient(145deg,rgba(255,255,255,0.62)_0%,rgba(255,255,255,0.40)_54%,rgba(255,255,255,0.52)_100%)] p-4 backdrop-blur-2xl backdrop-saturate-[145%] shadow-[4px_10px_28px_rgba(30,41,59,0.085),1px_2px_4px_rgba(15,23,42,0.045),inset_1px_1px_1px_rgba(255,255,255,0.96)]'
+          : 'rounded-2xl rounded-tl-md bg-white p-4 shadow-[0_0_0_1px_rgba(29,29,31,0.10),0_2px_6px_rgba(29,29,31,0.04)]'
+      }
     >
       <div className="flex gap-3">
         <Disc icon={copy.icon} />
@@ -190,7 +208,13 @@ export function TicketCard({
       </div>
 
       {copy.showId && (
-        <dl className="mt-3 grid grid-cols-2 gap-x-3 rounded-xl bg-surface px-4 py-3 text-[13px] leading-[1.5]">
+        <dl
+          className={`mt-3 grid grid-cols-2 gap-x-3 rounded-xl px-4 py-3 text-[13px] leading-[1.5] ${
+            surface === 'ambient'
+              ? 'bg-[#F2F3F6] ring-1 ring-ink/[0.05] shadow-[inset_1px_1.5px_3px_rgba(29,29,31,0.07),inset_-1px_-1px_1.5px_rgba(255,255,255,0.95)]'
+              : 'bg-surface'
+          }`}
+        >
           <div>
             <dt className="text-ink/65">工单编号</dt>
             <dd className="font-medium text-ink/85">{ticket.id}</dd>
@@ -208,6 +232,7 @@ export function TicketCard({
           mobile={mobile}
           chosen={chosen}
           superseded={superseded}
+          surface={surface}
           onPress={(b) => (b.do === 'support' ? onSupport() : onAction(b.do))}
         />
       )}
