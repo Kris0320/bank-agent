@@ -314,17 +314,43 @@ export function EvalView({ tab = 'summary' }: { tab?: string }) {
         <>
           <Stats
             items={[
-              { label: '固定测试用例', value: `${CASES.length} 条`, note: '每次改动都重跑全部', icon: <Icons.listChecks /> },
-              { label: '完整运行', value: `${RUNS.length} 次`, note: `第一版到${VERSIONS[LATEST.key].label}`, icon: <Icons.repeat14 /> },
+              {
+                label: '固定测试用例',
+                value: `${CASES.length} 条`,
+                badge: { text: '4 类场景', tone: 'neutral' },
+                segments: GROUPS.map((g, idx) => ({
+                  weight: CASES.filter((c) => c.id >= g.from && c.id <= g.to).length,
+                  color: ['bg-[#3a6fb8]', 'bg-[#3a6fb8]/70', 'bg-[#3a6fb8]/40', 'bg-[#3a6fb8]/22'][idx] ?? 'bg-ink/25',
+                  title: g.title,
+                })),
+                note: '每次改动都重跑全部',
+              },
+              {
+                label: '完整运行',
+                value: `${RUNS.length} 次`,
+                badge: { text: 'V1 → V5b', tone: 'neutral' },
+                segments: RUNS.map((r) => ({
+                  weight: 1,
+                  color: r.pass === r.total ? 'bg-[#3FA66A]' : 'bg-[#3FA66A]/65',
+                  title: `${VERSIONS[r.key].label}：${r.pass}/${r.total}`,
+                })),
+                note: `第一版到${VERSIONS[LATEST.key].label}全留存`,
+              },
               {
                 label: '最近一次通过',
                 value: `${LATEST.pass} / ${LATEST.total}`,
-                note: `${VERSIONS[LATEST.key].label}，脚本判定`,
-                icon: <Icons.circleCheck />,
+                badge: { text: `${Math.round((LATEST.pass / LATEST.total) * 100)}%`, tone: 'warn' },
                 bar: { good: LATEST.pass / LATEST.total, bad: (LATEST.fail + LATEST.error) / LATEST.total },
-                status: { text: `没通过 ${LATEST.fail + LATEST.error} 条`, tone: 'bad' },
+                status: { text: `未通过 ${LATEST.fail + LATEST.error} 条`, tone: 'bad' },
+                note: `${VERSIONS[LATEST.key].label}脚本判定`,
               },
-              { label: '最近一次花费', value: money(LATEST.cost), note: `整轮用时 ${LATEST.seconds} 秒`, icon: <Icons.coins /> },
+              {
+                label: '最近一次花费',
+                value: money(LATEST.cost),
+                badge: { text: '低于目标', tone: 'good' },
+                bar: { good: Math.min(LATEST.cost / LATEST.total / COST_TARGET, 1) },
+                note: `均 $${(LATEST.cost / LATEST.total).toFixed(5)}/问 · ${LATEST.seconds} 秒`,
+              },
             ]}
           />
 

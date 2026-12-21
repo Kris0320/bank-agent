@@ -3,7 +3,6 @@
 // 「权限与护栏」页：每个动作的档位、谁来保证，以及每一条对应的测试。
 // 内容来自 docs/permissions.md 和 web/lib/agent-core.ts 里真实存在的检查
 import { Ban, User, UserCheck, Zap, type LucideIcon } from 'lucide-react';
-import { Icons } from '@/components/Console';
 import { ModuleCard, ScrollBox, Stats, TD, TH, TestRefs, latestResult } from '@/components/Report';
 
 type Tier = 'auto' | 'confirm' | 'user' | 'none';
@@ -127,26 +126,40 @@ export function GuardrailsView({ tab = 'actions' }: { tab?: string }) {
         <>
           <Stats
             items={[
-              { label: '动作', value: `${ACTIONS.length} 个`, note: '分 4 档权限', icon: <Icons.layers /> },
-              { label: '程序里的护栏', value: `${GUARDS.length} 道`, note: '不靠模型记得，每次都执行', icon: <Icons.shield14 /> },
+              {
+                label: '动作',
+                value: `${ACTIONS.length} 个`,
+                badge: { text: '4 档分级', tone: 'neutral' },
+                segments: [
+                  { weight: 3, color: 'bg-[#3FA66A]', title: '自动执行：3 个' },
+                  { weight: 1, color: 'bg-[#3a6fb8]', title: '用户确认后执行：1 个' },
+                  { weight: 1, color: 'bg-ink/30', title: '用户自己操作：1 个' },
+                  { weight: 1, color: 'bg-[#B03A2B]', title: '不允许：1 类' },
+                ],
+                note: '3 自动 · 1 确认 · 1 用户 · 1 禁止',
+              },
+              {
+                label: '程序里的护栏',
+                value: `${GUARDS.length} 道`,
+                badge: { text: '代码强约束', tone: 'good' },
+                bar: { good: GUARDS.length / RULES },
+                note: '不靠模型记得，每次都执行',
+              },
               {
                 label: '还只靠提示词',
                 value: `${PROMPT_ONLY.length} 条`,
-                note: '测试里出过问题，下一版改',
-                icon: <Icons.message14 />,
-                // 绿：已经由程序保证的；红：还只靠提示词的
+                badge: { text: '待改成程序', tone: 'bad' },
                 bar: { good: GUARDS.length / RULES, bad: PROMPT_ONLY.length / RULES },
-                status: { text: '待改成程序', tone: 'bad' },
+                note: '测试里出过问题，下一版改',
               },
               {
                 label: '链到的测试',
                 value: `${LINKED} 条`,
-                note: '点编号看每一版的回答',
-                icon: <Icons.listChecks />,
+                badge: LINKED_FAIL
+                  ? { text: `未通过 ${LINKED_FAIL} 条`, tone: 'bad' }
+                  : { text: '全部通过', tone: 'good' },
                 bar: { good: LINKED_PASS / LINKED, bad: LINKED_FAIL / LINKED },
-                status: LINKED_FAIL
-                  ? { text: `最近没通过 ${LINKED_FAIL} 条`, tone: 'bad' }
-                  : { text: '最近全部通过', tone: 'good' },
+                note: '点下方编号看每一版的回答',
               },
             ]}
           />

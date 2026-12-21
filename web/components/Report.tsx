@@ -42,11 +42,21 @@ export type StatItem = {
   label: string;
   value: string;
   note: string;
-  icon?: React.ReactNode;
+  // 右上角语义状态胶囊（替代装饰图标，全站统一）
+  badge?: { text: string; tone?: 'good' | 'bad' | 'warn' | 'neutral' };
   // 比例条：parts 依次画绿、红；合计不到 1 的部分是灰色底
   bar?: { good: number; bad?: number };
+  // 多段结构条：表达构成占比（例如 4 档权限、4 组用例）
+  segments?: { weight: number; color: string; title?: string }[];
   status?: { text: string; tone: 'good' | 'bad' };
 };
+
+const BADGE_TONE = {
+  good: 'bg-[#3FA66A]/[0.12] text-[#2c7a4d]',
+  bad: 'bg-[#B03A2B]/[0.10] text-[#9c3224]',
+  warn: 'bg-[#E8833A]/[0.14] text-[#9a4f17]',
+  neutral: 'bg-ink/[0.06] text-ink/70',
+} as const;
 
 // 把「35 / 44」「6 个」「$0.0207」拆出主数字和轻量单位/分母，对齐全站 34px 看板数字层级
 function StatValue({ value }: { value: string }) {
@@ -80,7 +90,8 @@ function StatValue({ value }: { value: string }) {
   return <span className="text-[34px] font-semibold leading-none tracking-[-0.03em] text-ink">{value}</span>;
 }
 
-// 统一成方案 A（左文大数字 + 右上 36px 柔底大图标 + 齐平底部分割栏）的 4 张独立白底 KPI 卡片
+// 统一成高保真 KPI 看板（照 shadcn/ui + ReUI + Flair）：
+// 上部「标签 + 右上语义胶囊」、中部「34px 大数字 + 微型结构条」、底部「极浅灰微脚槽」
 export function Stats({
   items,
   twoByTwo = false,
@@ -91,35 +102,47 @@ export function Stats({
   return (
     <div className={`grid grid-cols-2 gap-3.5 ${twoByTwo ? '' : 'md:grid-cols-4'}`}>
       {items.map((it) => {
-        const iconTone =
-          it.status?.tone === 'good'
-            ? 'bg-[#3FA66A]/[0.11] text-[#2c7a4d]'
-            : it.status?.tone === 'bad'
-              ? 'bg-[#B03A2B]/[0.09] text-[#B03A2B]'
-              : 'bg-ink/[0.05] text-ink/70';
+        const badgeTone = BADGE_TONE[it.badge?.tone ?? 'neutral'];
+        const segTotal = it.segments ? it.segments.reduce((s, x) => s + x.weight, 0) : 0;
         return (
-          <div key={it.label} className={`${BOX} flex flex-col px-5 py-4`}>
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-[13px] text-ink/65">{it.label}</p>
-                <p className="mt-3 tabular-nums">
+          <div key={it.label} className={`${BOX} flex flex-col overflow-hidden`}>
+            <div className="flex flex-1 flex-col px-5 pb-3.5 pt-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="truncate text-[13px] text-ink/65">{it.label}</p>
+                {it.badge && (
+                  <span
+                    className={`inline-flex flex-none items-center rounded-full px-2 py-0.5 text-[11.5px] font-medium tabular-nums ${badgeTone}`}
+                  >
+                    {it.badge.text}
+                  </span>
+                )}
+              </div>
+              <div className="my-auto pt-2.5">
+                <p className="tabular-nums">
                   <StatValue value={it.value} />
                 </p>
+                {it.segments && segTotal > 0 && (
+                  <div className="mt-3 flex h-2 w-full gap-1" aria-hidden>
+                    {it.segments.map((seg, idx) => (
+                      <span
+                        key={idx}
+                        title={seg.title}
+                        className={`h-full rounded-full ${seg.color}`}
+                        style={{ flexGrow: seg.weight }}
+                      />
+                    ))}
+                  </div>
+                )}
+                {!it.segments && it.bar && (
+                  <div className="mt-3 flex h-2 w-full overflow-hidden rounded-full bg-ink/[0.06]" aria-hidden>
+                    <span className={DOT.pass} style={{ width: `${it.bar.good * 100}%` }} />
+                    {it.bar.bad ? <span className={DOT.fail} style={{ width: `${it.bar.bad * 100}%` }} /> : null}
+                  </div>
+                )}
               </div>
-              {it.icon && (
-                <span className={`flex h-9 w-9 flex-none items-center justify-center rounded-xl ${iconTone}`}>
-                  {it.icon}
-                </span>
-              )}
             </div>
-            {it.bar && (
-              <div className="mt-3 flex h-1.5 max-w-[140px] overflow-hidden rounded-full bg-ink/[0.06]" aria-hidden>
-                <span className={DOT.pass} style={{ width: `${it.bar.good * 100}%` }} />
-                {it.bar.bad ? <span className={DOT.fail} style={{ width: `${it.bar.bad * 100}%` }} /> : null}
-              </div>
-            )}
-            <div className="mt-auto pt-4">
-              <p className="border-t border-ink/[0.06] pt-2.5 text-[12px] leading-[1.5] text-ink/65">
+            <div className="border-t border-ink/[0.06] bg-ink/[0.02] px-5 py-2">
+              <p className="truncate text-[12px] leading-[1.5] text-ink/65">
                 {it.status && (
                   <>
                     <span className={`font-medium ${it.status.tone === 'good' ? TEXT.pass : TEXT.fail}`}>{it.status.text}</span>

@@ -69,17 +69,44 @@ export function DifyView({ tab = 'overview' }: { tab?: string }) {
         <>
           <Stats
             items={[
-              { label: '分路', value: '4 条', note: '查交易、查知识库、转人工、其他', icon: <Icons.route /> },
+              {
+                label: '分路',
+                value: '4 条',
+                badge: { text: '分类路由', tone: 'neutral' },
+                segments: [
+                  { weight: 1, color: 'bg-[#3a6fb8]', title: '查交易' },
+                  { weight: 1, color: 'bg-[#3a6fb8]/70', title: '查知识库' },
+                  { weight: 1, color: 'bg-[#E8833A]/80', title: '转人工' },
+                  { weight: 1, color: 'bg-ink/25', title: '其他' },
+                ],
+                note: '查交易 · 知识库 · 转人工 · 其他',
+              },
               {
                 label: '分类测试',
                 value: '7 / 7',
-                note: '有一次返回空结果，重试就好了',
-                icon: <Icons.circleCheck />,
+                badge: { text: '100% 命中', tone: 'good' },
                 bar: { good: 1 },
-                status: { text: '全对', tone: 'good' },
+                note: '偶发一次空返回，重试恢复',
               },
-              { label: 'RAG 修掉的问题', value: '4 个', note: '每次先找是哪一环出的错', icon: <Icons.wrench /> },
-              { label: '检索设置', value: 'Top K 1', note: '只用向量检索，只取第一名', icon: <Icons.search14 /> },
+              {
+                label: 'RAG 修掉的问题',
+                value: '4 个',
+                badge: { text: '逐环排查', tone: 'neutral' },
+                segments: [
+                  { weight: 1, color: 'bg-[#3FA66A]', title: '分段' },
+                  { weight: 1, color: 'bg-[#3FA66A]/80', title: '分类' },
+                  { weight: 1, color: 'bg-[#3FA66A]/60', title: '检索 + 提示词' },
+                  { weight: 1, color: 'bg-[#3FA66A]/40', title: '资料本身' },
+                ],
+                note: '分段 · 分类 · 检索 · 资料本身',
+              },
+              {
+                label: '检索设置',
+                value: 'Top K 1',
+                badge: { text: '纯向量', tone: 'good' },
+                bar: { good: 1 },
+                note: '只取第一名 · 不开分数门槛',
+              },
             ]}
           />
 

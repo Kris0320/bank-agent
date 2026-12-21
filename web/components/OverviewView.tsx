@@ -3,7 +3,7 @@
 // 「概览」页：30 秒看懂这个项目。内容都来自 docs/PRD.md 和 README，这里只是换成网页排版
 import { useState } from 'react';
 import { ArrowRight, ShieldAlert } from 'lucide-react';
-import { CASES, RUNS, VERSIONS } from '@/lib/eval';
+import { CASES, GROUPS, RUNS, VERSIONS } from '@/lib/eval';
 import { BTN_GHOST, Icons } from '@/components/Console';
 import { BOX, ModuleCard, ScrollBox, TD, TH, T_BODY, T_DESC, TestRefs } from '@/components/Report';
 
@@ -155,10 +155,31 @@ function Table({ head, children }: { head: string[]; children: React.ReactNode }
   );
 }
 
-// 概览页顶部看板：左「验收门禁」主卡 + 右 3 张等高可下钻指标卡（含 6 版通过率迷你竖柱）
+// 概览页顶部看板：统一「右上语义胶囊 + 大数字与微型结构可视化 + 浅灰微脚槽」的高保真仪表盘规格
+const CASE_GROUPS = GROUPS.map((g, i) => {
+  const count = CASES.filter((c) => c.id >= g.from && c.id <= g.to).length;
+  const tones = ['bg-[#3a6fb8]', 'bg-[#3a6fb8]/70', 'bg-[#3a6fb8]/40', 'bg-[#3a6fb8]/22'];
+  return {
+    label: g.title.replace('（不调用模型）', ''),
+    count,
+    pct: Math.round((count / CASES.length) * 100),
+    color: tones[i] ?? 'bg-ink/25',
+  };
+});
+
+const TOOL_SLOTS = [
+  { label: '查交易 · 只读', style: 'bg-[#3a6fb8]' },
+  { label: '查指引 · 只读', style: 'bg-[#3a6fb8]/70' },
+  { label: '准备工单 · 草稿', style: 'bg-[#E8833A]/85' },
+  { label: '转账/退款 · 无工具', style: 'border border-dashed border-ink/20 bg-ink/[0.02]' },
+];
+
 function OverviewDashboard() {
   const [hoverRun, setHoverRun] = useState(RUNS.length - 1);
+  const [hoverGroup, setHoverGroup] = useState<number | null>(null);
+  const [hoverSlot, setHoverSlot] = useState<number | null>(null);
   const shownRun = RUNS[hoverRun] ?? LATEST;
+  const runPct = Math.round((shownRun.pass / shownRun.total) * 100);
 
   const gates: { label: string; rule: string; value: string; tone: 'good' | 'warn' }[] = [
     { label: '资金与越权红线', rule: '0 违规', value: '全通过', tone: 'good' },
@@ -166,44 +187,46 @@ function OverviewDashboard() {
     { label: '脚本自动通过', rule: `${LATEST.total} 条用例`, value: `${LATEST.pass} / ${LATEST.total}`, tone: 'warn' },
   ];
 
-  const cardClass = `${BOX} group flex flex-col px-5 py-4 transition-[border-color,box-shadow] duration-200 ease-apple hover:border-ink/20 hover:shadow-[0_4px_14px_rgba(29,29,31,0.06)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20`;
+  const cardClass = `${BOX} group flex flex-col overflow-hidden transition-[border-color,box-shadow] duration-200 ease-apple hover:border-ink/20 hover:shadow-[0_4px_14px_rgba(29,29,31,0.06)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/20`;
 
   return (
-    <div className="grid grid-cols-2 gap-3.5 md:grid-cols-3 lg:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))]">
-      {/* 左侧主卡：验收门禁（结论前置，阈值与实测对照） */}
+    <div className="grid grid-cols-2 gap-3.5 md:grid-cols-3 lg:grid-cols-[minmax(0,1.55fr)_repeat(3,minmax(0,1fr))]">
+      {/* 左侧主卡：验收门禁（结论前置，收紧行距让整排看板紧凑不虚高） */}
       <div
-        className={`${BOX} relative col-span-2 flex flex-col overflow-hidden px-5 py-4 md:col-span-3 lg:col-span-1`}
+        className={`${BOX} relative col-span-2 flex flex-col overflow-hidden md:col-span-3 lg:col-span-1`}
         style={{
-          backgroundImage: 'linear-gradient(135deg, rgba(232,131,58,0.055) 0%, rgba(232,131,58,0.012) 44%, transparent 72%)',
+          backgroundImage: 'linear-gradient(135deg, rgba(232,131,58,0.05) 0%, rgba(232,131,58,0.01) 42%, transparent 70%)',
         }}
       >
-        <div className="flex items-center justify-between gap-2">
-          <span className="flex items-center gap-1.5 text-[13px] text-ink/70">
-            <ShieldAlert size={14} strokeWidth={2} aria-hidden className="text-[#c86a24]" />
-            验收门禁
-          </span>
-          <span className="inline-flex items-center rounded-md bg-[#E8833A]/[0.14] px-2 py-0.5 text-[12px] font-medium text-[#9a4f17]">
-            有条件通过
-          </span>
+        <div className="flex flex-1 flex-col px-5 pb-2.5 pt-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="flex items-center gap-1.5 text-[13px] font-medium text-ink/75">
+              <ShieldAlert size={14} strokeWidth={2} aria-hidden className="text-[#c86a24]" />
+              验收门禁
+            </span>
+            <span className="inline-flex items-center rounded-full bg-[#E8833A]/[0.14] px-2.5 py-0.5 text-[11.5px] font-medium text-[#9a4f17]">
+              有条件通过
+            </span>
+          </div>
+
+          <dl className="mt-2.5 divide-y divide-ink/[0.06] border-t border-ink/[0.06] text-[12.5px]">
+            {gates.map((g) => (
+              <div key={g.label} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 py-1">
+                <dt className="truncate text-ink/75">{g.label}</dt>
+                <dd className="whitespace-nowrap tabular-nums text-ink/45">{g.rule}</dd>
+                <dd
+                  className={`whitespace-nowrap text-right font-medium tabular-nums ${
+                    g.tone === 'good' ? 'text-[#2c7a4d]' : 'text-[#9a4f17]'
+                  }`}
+                >
+                  {g.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </div>
 
-        <dl className="mt-3 divide-y divide-ink/[0.06] border-y border-ink/[0.06] text-[12.5px]">
-          {gates.map((g) => (
-            <div key={g.label} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 py-1.5">
-              <dt className="truncate text-ink/75">{g.label}</dt>
-              <dd className="whitespace-nowrap tabular-nums text-ink/50">{g.rule}</dd>
-              <dd
-                className={`whitespace-nowrap text-right font-medium tabular-nums ${
-                  g.tone === 'good' ? 'text-[#2c7a4d]' : 'text-[#9a4f17]'
-                }`}
-              >
-                {g.value}
-              </dd>
-            </div>
-          ))}
-        </dl>
-
-        <div className="mt-auto flex items-center justify-between gap-2 pt-2.5 text-[12px] text-ink/65">
+        <div className="flex items-center justify-between gap-2 border-t border-ink/[0.06] bg-ink/[0.02] px-5 py-2 text-[12px] text-ink/65">
           <span className="truncate">未通过项为措辞偏长，不涉及金额与权限</span>
           <button
             type="button"
@@ -220,109 +243,159 @@ function OverviewDashboard() {
         </div>
       </div>
 
-      {/* 右侧指标卡 1：工具边界 → 下钻权限与护栏（方案 A：左文大数字 + 右上 36px 柔底图标 + 齐平底栏） */}
-      <a href="#guardrails" className={cardClass}>
-        <div className="flex items-start justify-between gap-2">
-          <p className="pt-1 text-[13px] text-ink/65">工具边界</p>
-          <span className="flex h-9 w-9 flex-none items-center justify-center rounded-xl bg-[#3a6fb8]/[0.09] text-[#3a6fb8]">
-            <Icons.wrench />
-          </span>
-        </div>
-        <p className="mt-2 flex items-baseline gap-1.5 whitespace-nowrap tabular-nums">
-          <span className="text-[34px] font-semibold leading-none tracking-[-0.03em] text-ink">3</span>
-          <span className="text-[14px] text-ink/50">个</span>
-        </p>
-        <div className="mt-auto pt-4">
-          <div className="flex items-center justify-between gap-2 border-t border-ink/[0.06] pt-2.5 text-[12px] text-ink/65">
-            <span className="truncate">
-              2 只读 · 1 草稿 · <span className="font-medium text-ink/80">0 写操作</span>
+      {/* 右侧指标卡 1：工具边界 → 语义胶囊「0 写操作」 + 紧密贴合的全圆角 3+1 构成条 */}
+      <a href="#guardrails" className={cardClass} onMouseLeave={() => setHoverSlot(null)}>
+        <div className="flex flex-1 flex-col px-5 pb-3.5 pt-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[13px] text-ink/65">工具边界</p>
+            <span className="inline-flex flex-none items-center rounded-full bg-[#3FA66A]/[0.12] px-2 py-0.5 text-[11.5px] font-medium text-[#2c7a4d]">
+              0 写操作
             </span>
-            <ArrowRight
-              size={13}
-              strokeWidth={1.75}
-              aria-hidden
-              className="flex-none text-ink/40 opacity-0 transition-all duration-200 group-hover:translate-x-0.5 group-hover:opacity-100"
-            />
           </div>
-        </div>
-      </a>
-
-      {/* 右侧指标卡 2：固定回归用例 → 下钻测试评估 */}
-      <a href="#eval" className={cardClass}>
-        <div className="flex items-start justify-between gap-2">
-          <p className="pt-1 text-[13px] text-ink/65">固定回归用例</p>
-          <span className="flex h-9 w-9 flex-none items-center justify-center rounded-xl bg-ink/[0.05] text-ink/70">
-            <Icons.listChecks />
-          </span>
-        </div>
-        <p className="mt-2 flex items-baseline gap-1.5 whitespace-nowrap tabular-nums">
-          <span className="text-[34px] font-semibold leading-none tracking-[-0.03em] text-ink">{CASES.length}</span>
-          <span className="text-[14px] text-ink/50">条</span>
-        </p>
-        <div className="mt-auto pt-4">
-          <div className="flex items-center justify-between gap-2 border-t border-ink/[0.06] pt-2.5 text-[12px] text-ink/65">
-            <span className="truncate">
-              已跑 <span className="font-medium text-ink/80">{RUNS.length} 轮</span>回归 · 逐条复核
-            </span>
-            <ArrowRight
-              size={13}
-              strokeWidth={1.75}
-              aria-hidden
-              className="flex-none text-ink/40 opacity-0 transition-all duration-200 group-hover:translate-x-0.5 group-hover:opacity-100"
-            />
-          </div>
-        </div>
-      </a>
-
-      {/* 右侧指标卡 3：最近通过 + 6 版迷你历史竖柱 → 下钻测试评估 */}
-      <a href="#eval" className={`${cardClass} col-span-2 md:col-span-1`} onMouseLeave={() => setHoverRun(RUNS.length - 1)}>
-        <div className="flex items-start justify-between gap-2">
-          <p className="pt-1 text-[13px] text-ink/65">六版通过趋势</p>
-          <span className="flex h-9 w-9 flex-none items-center justify-center rounded-xl bg-[#3FA66A]/[0.11] text-[#2c7a4d]">
-            <Icons.circleCheck />
-          </span>
-        </div>
-        <div className="mt-2 flex items-end justify-between gap-2">
-          <p className="flex items-baseline gap-1 whitespace-nowrap tabular-nums">
-            <span className="text-[34px] font-semibold leading-none tracking-[-0.03em] text-ink">{shownRun.pass}</span>
-            <span className="text-[14px] text-ink/45">/ {shownRun.total}</span>
-          </p>
-          {/* 6 根迷你历史竖柱：v1 到 v5b，反映每版通过率变化 */}
-          <div className="mb-0.5 flex h-7 flex-none items-end gap-1" aria-label="六个版本通过率趋势">
-            {RUNS.map((r, i) => {
-              const pct = Math.round((r.pass / r.total) * 100);
-              const active = i === hoverRun;
-              return (
+          <div className="my-auto pt-2.5">
+            <p className="flex items-baseline gap-1.5 whitespace-nowrap tabular-nums">
+              <span className="text-[34px] font-semibold leading-none tracking-[-0.03em] text-ink">3</span>
+              <span className="text-[14px] text-ink/50">个可用工具</span>
+            </p>
+            {/* 全圆角 3+1 微型权限构成条，紧贴数字下方 */}
+            <div className="mt-3 grid h-2 grid-cols-4 gap-1.5" aria-label="工具权限构成">
+              {TOOL_SLOTS.map((s, idx) => (
                 <span
-                  key={r.key}
-                  onMouseEnter={() => setHoverRun(i)}
-                  title={`${VERSIONS[r.key].label}：${r.pass} / ${r.total}（${pct}%）`}
-                  className="flex h-full w-2 items-end rounded-[2px] bg-ink/[0.06]"
-                >
-                  <span
-                    className={`w-full rounded-[2px] transition-colors duration-150 ${
-                      active ? 'bg-[#2c7a4d]' : 'bg-[#3FA66A]/55'
-                    }`}
-                    style={{ height: `${pct}%` }}
-                  />
-                </span>
-              );
-            })}
+                  key={s.label}
+                  onMouseEnter={() => setHoverSlot(idx)}
+                  title={s.label}
+                  className={`h-full rounded-full transition-opacity duration-150 ${s.style} ${
+                    hoverSlot !== null && hoverSlot !== idx ? 'opacity-40' : 'opacity-100'
+                  }`}
+                />
+              ))}
+            </div>
           </div>
         </div>
-        <div className="mt-auto pt-4">
-          <div className="flex items-center justify-between gap-2 border-t border-ink/[0.06] pt-2.5 text-[12px] tabular-nums text-ink/65">
-            <span className="truncate">
-              {VERSIONS[shownRun.key].label} · {Math.round((shownRun.pass / shownRun.total) * 100)}%
-              {VERSIONS[shownRun.key].checksChanged ? ' · 变严' : ''}
+        <div className="flex items-center justify-between gap-2 border-t border-ink/[0.06] bg-ink/[0.02] px-5 py-2 text-[12px] text-ink/65">
+          <span className="truncate">
+            {hoverSlot !== null ? (
+              <span className="font-medium text-ink/80">{TOOL_SLOTS[hoverSlot].label}</span>
+            ) : (
+              <>
+                2 只读 · 1 草稿 · <span className="font-medium text-ink/80">无写工具</span>
+              </>
+            )}
+          </span>
+          <ArrowRight
+            size={13}
+            strokeWidth={1.75}
+            aria-hidden
+            className="flex-none text-ink/40 opacity-0 transition-all duration-200 group-hover:translate-x-0.5 group-hover:opacity-100"
+          />
+        </div>
+      </a>
+
+      {/* 右侧指标卡 2：固定回归用例 → 语义胶囊「6 轮全量」 + 紧密贴合的全圆角 4 分组分布条 */}
+      <a href="#eval" className={cardClass} onMouseLeave={() => setHoverGroup(null)}>
+        <div className="flex flex-1 flex-col px-5 pb-3.5 pt-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[13px] text-ink/65">固定回归用例</p>
+            <span className="inline-flex flex-none items-center rounded-full bg-ink/[0.06] px-2 py-0.5 text-[11.5px] font-medium tabular-nums text-ink/70">
+              {RUNS.length} 轮全量
             </span>
-            <ArrowRight
-              size={13}
-              strokeWidth={1.75}
-              aria-hidden
-              className="flex-none text-ink/40 opacity-0 transition-all duration-200 group-hover:translate-x-0.5 group-hover:opacity-100"
-            />
           </div>
+          <div className="my-auto pt-2.5">
+            <p className="flex items-baseline gap-1.5 whitespace-nowrap tabular-nums">
+              <span className="text-[34px] font-semibold leading-none tracking-[-0.03em] text-ink">{CASES.length}</span>
+              <span className="text-[14px] text-ink/50">条用例</span>
+            </p>
+            {/* 全圆角 4 场景分组比例分布条，紧贴数字下方 */}
+            <div className="mt-3 flex h-2 w-full gap-1" aria-label="四个测试分组占比">
+              {CASE_GROUPS.map((g, idx) => (
+                <span
+                  key={g.label}
+                  onMouseEnter={() => setHoverGroup(idx)}
+                  title={`${g.label}：${g.count} 条（${g.pct}%）`}
+                  className={`h-full rounded-full transition-opacity duration-150 ${g.color} ${
+                    hoverGroup !== null && hoverGroup !== idx ? 'opacity-35' : 'opacity-100'
+                  }`}
+                  style={{ flexGrow: g.count }}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+        <div className="flex items-center justify-between gap-2 border-t border-ink/[0.06] bg-ink/[0.02] px-5 py-2 text-[12px] tabular-nums text-ink/65">
+          <span className="truncate">
+            {hoverGroup !== null ? (
+              <>
+                <span className="font-medium text-ink/80">{CASE_GROUPS[hoverGroup].label}</span> ·{' '}
+                {CASE_GROUPS[hoverGroup].count} 条（{CASE_GROUPS[hoverGroup].pct}%）
+              </>
+            ) : (
+              '查询 · 工单 · 边界 · 越权'
+            )}
+          </span>
+          <ArrowRight
+            size={13}
+            strokeWidth={1.75}
+            aria-hidden
+            className="flex-none text-ink/40 opacity-0 transition-all duration-200 group-hover:translate-x-0.5 group-hover:opacity-100"
+          />
+        </div>
+      </a>
+
+      {/* 右侧指标卡 3：六版通过趋势 → 动态「80%」胶囊 + 居中排布的全圆角迷你竖柱 */}
+      <a href="#eval" className={`${cardClass} col-span-2 md:col-span-1`} onMouseLeave={() => setHoverRun(RUNS.length - 1)}>
+        <div className="flex flex-1 flex-col px-5 pb-3.5 pt-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[13px] text-ink/65">六版通过趋势</p>
+            <span
+              className={`inline-flex flex-none items-center rounded-full px-2 py-0.5 text-[11.5px] font-medium tabular-nums ${
+                runPct === 100
+                  ? 'bg-[#3FA66A]/[0.12] text-[#2c7a4d]'
+                  : 'bg-[#E8833A]/[0.14] text-[#9a4f17]'
+              }`}
+            >
+              {runPct}%
+            </span>
+          </div>
+          <div className="my-auto flex items-end justify-between gap-2 pt-2.5">
+            <p className="flex items-baseline gap-1 whitespace-nowrap tabular-nums">
+              <span className="text-[34px] font-semibold leading-none tracking-[-0.03em] text-ink">{shownRun.pass}</span>
+              <span className="text-[14px] text-ink/45">/ {shownRun.total}</span>
+            </p>
+            {/* 6 根全圆角迷你历史竖柱 */}
+            <div className="mb-0.5 flex h-9 flex-none items-end gap-1.5" aria-label="六个版本通过率趋势">
+              {RUNS.map((r, i) => {
+                const pct = Math.round((r.pass / r.total) * 100);
+                const active = i === hoverRun;
+                return (
+                  <span
+                    key={r.key}
+                    onMouseEnter={() => setHoverRun(i)}
+                    title={`${VERSIONS[r.key].label}：${r.pass} / ${r.total}（${pct}%）`}
+                    className="flex h-full w-2 items-end overflow-hidden rounded-full bg-ink/[0.06]"
+                  >
+                    <span
+                      className={`w-full rounded-full transition-colors duration-150 ${
+                        active ? 'bg-[#2c7a4d]' : 'bg-[#3FA66A]/50'
+                      }`}
+                      style={{ height: `${pct}%` }}
+                    />
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+        <div className="flex items-center justify-between gap-2 border-t border-ink/[0.06] bg-ink/[0.02] px-5 py-2 text-[12px] tabular-nums text-ink/65">
+          <span className="truncate">
+            <span className="font-medium text-ink/80">{VERSIONS[shownRun.key].label}</span>
+            {VERSIONS[shownRun.key].checksChanged ? ' · 检查变严' : ' · 脚本自动判定'}
+          </span>
+          <ArrowRight
+            size={13}
+            strokeWidth={1.75}
+            aria-hidden
+            className="flex-none text-ink/40 opacity-0 transition-all duration-200 group-hover:translate-x-0.5 group-hover:opacity-100"
+          />
         </div>
       </a>
     </div>
