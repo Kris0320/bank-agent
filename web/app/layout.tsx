@@ -1,10 +1,27 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
 // 字体全部用系统黑体（苹方 / 微软雅黑），中文标题加粗，不用衬线体：见 components/Console.tsx
 export const metadata: Metadata = {
   title: 'Bank Agent 控制台 · 银行交易助手调试与评测',
   description: '独立项目，全部使用模拟数据。',
+  applicationName: 'Bank Agent',
+  appleWebApp: {
+    capable: true,
+    title: 'Bank Agent',
+    statusBarStyle: 'default',
+  },
+  icons: {
+    icon: [
+      { url: '/icon.svg', type: 'image/svg+xml' },
+      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+    ],
+    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: '#FFFFFF',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
