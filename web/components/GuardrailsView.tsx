@@ -142,15 +142,15 @@ export function GuardrailsView({ tab = 'actions' }: { tab?: string }) {
                 label: '程序里的护栏',
                 value: `${GUARDS.length} 道`,
                 badge: { text: '代码强约束', tone: 'good' },
-                bar: { good: GUARDS.length / RULES },
                 note: '不靠模型记得，每次都执行',
               },
               {
                 label: '还只靠提示词',
                 value: `${PROMPT_ONLY.length} 条`,
                 badge: { text: '待改成程序', tone: 'bad' },
-                bar: { good: GUARDS.length / RULES, bad: PROMPT_ONLY.length / RULES },
-                note: '测试里出过问题，下一版改',
+                // 主体是待治理的 4 / 13 风险占比，仅以左侧红段配浅灰底呈现，不再用大片绿反客为主
+                bar: { bad: PROMPT_ONLY.length / RULES },
+                note: `占全部 ${RULES} 条规则的 ${Math.round((PROMPT_ONLY.length / RULES) * 100)}%，下一版改`,
               },
               {
                 label: '链到的测试',
@@ -159,7 +159,7 @@ export function GuardrailsView({ tab = 'actions' }: { tab?: string }) {
                   ? { text: `未通过 ${LINKED_FAIL} 条`, tone: 'bad' }
                   : { text: '全部通过', tone: 'good' },
                 bar: { good: LINKED_PASS / LINKED, bad: LINKED_FAIL / LINKED },
-                note: '点下方编号看每一版的回答',
+                note: `通过 ${LINKED_PASS} 条 · 点编号看六版回答`,
               },
             ]}
           />

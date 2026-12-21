@@ -44,9 +44,9 @@ export type StatItem = {
   note: string;
   // 右上角语义状态胶囊（替代装饰图标，全站统一）
   badge?: { text: string; tone?: 'good' | 'bad' | 'warn' | 'neutral' };
-  // 比例条：parts 依次画绿、红；合计不到 1 的部分是灰色底
-  bar?: { good: number; bad?: number };
-  // 多段结构条：表达构成占比（例如 4 档权限、4 组用例）
+  // 比例/进度微条：仅用于真正有分母的通过率、风险占比或预算消耗；4px 极细 + 限宽 140px，不抢数字主角
+  bar?: { good?: number; bad?: number };
+  // 分类构成微条：仅用于表达明确分类构成，同样 4px 极细 + 限宽 140px
   segments?: { weight: number; color: string; title?: string }[];
   status?: { text: string; tone: 'good' | 'bad' };
 };
@@ -106,7 +106,7 @@ export function Stats({
         const segTotal = it.segments ? it.segments.reduce((s, x) => s + x.weight, 0) : 0;
         return (
           <div key={it.label} className={`${BOX} flex flex-col overflow-hidden`}>
-            <div className="flex flex-1 flex-col px-5 pb-3.5 pt-3.5">
+            <div className="flex flex-1 flex-col px-5 pb-4 pt-3.5">
               <div className="flex items-center justify-between gap-2">
                 <p className="truncate text-[13px] text-ink/65">{it.label}</p>
                 {it.badge && (
@@ -117,12 +117,12 @@ export function Stats({
                   </span>
                 )}
               </div>
-              <div className="my-auto pt-2.5">
+              <div className="mt-3">
                 <p className="tabular-nums">
                   <StatValue value={it.value} />
                 </p>
                 {it.segments && segTotal > 0 && (
-                  <div className="mt-3 flex h-2 w-full gap-1" aria-hidden>
+                  <div className="mt-3 flex h-1 w-full max-w-[140px] gap-1" aria-hidden>
                     {it.segments.map((seg, idx) => (
                       <span
                         key={idx}
@@ -134,8 +134,8 @@ export function Stats({
                   </div>
                 )}
                 {!it.segments && it.bar && (
-                  <div className="mt-3 flex h-2 w-full overflow-hidden rounded-full bg-ink/[0.06]" aria-hidden>
-                    <span className={DOT.pass} style={{ width: `${it.bar.good * 100}%` }} />
+                  <div className="mt-3 flex h-1 w-full max-w-[140px] overflow-hidden rounded-full bg-ink/[0.08]" aria-hidden>
+                    {it.bar.good ? <span className={DOT.pass} style={{ width: `${it.bar.good * 100}%` }} /> : null}
                     {it.bar.bad ? <span className={DOT.fail} style={{ width: `${it.bar.bad * 100}%` }} /> : null}
                   </div>
                 )}

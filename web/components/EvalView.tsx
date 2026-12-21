@@ -329,11 +329,6 @@ export function EvalView({ tab = 'summary' }: { tab?: string }) {
                 label: '完整运行',
                 value: `${RUNS.length} 次`,
                 badge: { text: 'V1 → V5b', tone: 'neutral' },
-                segments: RUNS.map((r) => ({
-                  weight: 1,
-                  color: r.pass === r.total ? 'bg-[#3FA66A]' : 'bg-[#3FA66A]/65',
-                  title: `${VERSIONS[r.key].label}：${r.pass}/${r.total}`,
-                })),
                 note: `第一版到${VERSIONS[LATEST.key].label}全留存`,
               },
               {

@@ -257,17 +257,21 @@ function OverviewDashboard() {
               <span className="text-[34px] font-semibold leading-none tracking-[-0.03em] text-ink">3</span>
               <span className="text-[14px] text-ink/50">个可用工具</span>
             </p>
-            {/* 全圆角 3+1 微型权限构成条，紧贴数字下方 */}
-            <div className="mt-3 grid h-2 grid-cols-4 gap-1.5" aria-label="工具权限构成">
+            {/* 4px 极细限宽全圆角 3+1 权限构成条（外层留 6px 隐形悬停区，大屏不拉成粗色带） */}
+            <div className="mt-2.5 grid w-full max-w-[152px] grid-cols-4 gap-1" aria-label="工具权限构成">
               {TOOL_SLOTS.map((s, idx) => (
                 <span
                   key={s.label}
                   onMouseEnter={() => setHoverSlot(idx)}
                   title={s.label}
-                  className={`h-full rounded-full transition-opacity duration-150 ${s.style} ${
-                    hoverSlot !== null && hoverSlot !== idx ? 'opacity-40' : 'opacity-100'
-                  }`}
-                />
+                  className="py-1.5"
+                >
+                  <span
+                    className={`block h-1 w-full rounded-full transition-opacity duration-150 ${s.style} ${
+                      hoverSlot !== null && hoverSlot !== idx ? 'opacity-35' : 'opacity-100'
+                    }`}
+                  />
+                </span>
               ))}
             </div>
           </div>
@@ -305,18 +309,22 @@ function OverviewDashboard() {
               <span className="text-[34px] font-semibold leading-none tracking-[-0.03em] text-ink">{CASES.length}</span>
               <span className="text-[14px] text-ink/50">条用例</span>
             </p>
-            {/* 全圆角 4 场景分组比例分布条，紧贴数字下方 */}
-            <div className="mt-3 flex h-2 w-full gap-1" aria-label="四个测试分组占比">
+            {/* 4px 极细限宽全圆角 4 场景分组构成条（外层留隐形悬停区） */}
+            <div className="mt-2.5 flex w-full max-w-[152px] gap-1" aria-label="四个测试分组占比">
               {CASE_GROUPS.map((g, idx) => (
                 <span
                   key={g.label}
                   onMouseEnter={() => setHoverGroup(idx)}
                   title={`${g.label}：${g.count} 条（${g.pct}%）`}
-                  className={`h-full rounded-full transition-opacity duration-150 ${g.color} ${
-                    hoverGroup !== null && hoverGroup !== idx ? 'opacity-35' : 'opacity-100'
-                  }`}
+                  className="py-1.5"
                   style={{ flexGrow: g.count }}
-                />
+                >
+                  <span
+                    className={`block h-1 w-full rounded-full transition-opacity duration-150 ${g.color} ${
+                      hoverGroup !== null && hoverGroup !== idx ? 'opacity-35' : 'opacity-100'
+                    }`}
+                  />
+                </span>
               ))}
             </div>
           </div>
