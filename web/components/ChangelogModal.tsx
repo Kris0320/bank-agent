@@ -137,10 +137,17 @@ export const RELEASES: Release[] = [
     shots: [
       {
         src: '/changelog/v2-chat.png',
-        alt: 'V2 界面：居中容器、顶部双页签、左侧对话与右侧纯文字日志',
-        caption: 'V2 顶部双页签对话工作台（2026-12-17）',
+        alt: 'V2 界面（和 agent 对话）：居中容器、顶部双页签、左侧对话与示例问题、底部输入框及右侧纯文字日志',
+        caption: 'V2「和 agent 对话」全貌（2026-12-17）',
         width: 1024,
-        height: 640,
+        height: 999,
+      },
+      {
+        src: '/changelog/v2-scenarios.png',
+        alt: 'V2 界面（银行系统出故障时）：顶部双页签切换至五种银行故障模拟、工单确认卡片与右侧步骤记录',
+        caption: 'V2「银行系统出故障时」页签全貌',
+        width: 1024,
+        height: 999,
       },
     ],
   },
@@ -158,10 +165,10 @@ export const RELEASES: Release[] = [
     shots: [
       {
         src: '/changelog/v1-ticket.png',
-        alt: 'V1 界面：顶部五种故障页签、网页手机切换、工单确认卡片与右侧步骤记录',
-        caption: 'V1 工单确认单页原型（2026-12-14）',
-        width: 1440,
-        height: 640,
+        alt: 'V1 界面全貌：工单确认页头、五种故障页签、网页手机切换、工单确认卡片、底部测试按钮与右侧步骤记录',
+        caption: 'V1 工单确认单页原型全貌（2026-12-14）',
+        width: 1024,
+        height: 999,
       },
     ],
   },
@@ -509,7 +516,7 @@ export function ChangelogModal({ open, onClose }: { open: boolean; onClose: () =
 
                   <div className={`mt-4 grid gap-4 ${r.shots.length > 1 ? 'sm:grid-cols-2' : ''}`}>
                     {r.shots.map((shot) => (
-                      <Figure key={shot.src} {...shot} />
+                      <Figure key={shot.src} {...shot} narrow={r.shots.length === 1} />
                     ))}
                   </div>
                 </li>
