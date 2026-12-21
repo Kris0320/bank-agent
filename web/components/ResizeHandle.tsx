@@ -1,17 +1,17 @@
 'use client';
 
-// 后台面板的宽度：默认按屏幕分档（1280 起 400，1536 起 480），拖动面板左边缘可以在 360–600 之间调整。
+// 后台面板的宽度：默认按屏幕分档（1280 起 340，1536 起 380），拖动面板左边缘可以在 300–520 之间调整。
 // 照 Claude Console Workbench、VS Code 的侧栏：拖过以后记住宽度（调试台和场景演示共用），双击边缘恢复默认。
 // 宽度写成 CSS 变量 --panel-w，只在 xl 以上生效；更窄时面板是抽屉，不受影响
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-const KEY = 'bank-agent:panel-w';
-const MIN = 360;
-const MAX = 600;
+const KEY = 'bank-agent:panel-w-v2';
+const MIN = 300;
+const MAX = 520;
 const clamp = (n: number) => Math.min(MAX, Math.max(MIN, Math.round(n)));
 
 // 面板 className 里用：没拖过时按分档，拖过以后用记住的宽度
-export const PANEL_W = 'xl:w-[var(--panel-w,400px)] 2xl:w-[var(--panel-w,480px)]';
+export const PANEL_W = 'xl:w-[var(--panel-w,340px)] 2xl:w-[var(--panel-w,380px)]';
 
 export function usePanelWidth() {
   const [width, setWidth] = useState<number | null>(null);
@@ -48,7 +48,7 @@ export function ResizeHandle({
 }) {
   const start = useRef<{ x: number; w: number } | null>(null);
   const [dragging, setDragging] = useState(false);
-  const current = () => width ?? panel.current?.getBoundingClientRect().width ?? 400;
+  const current = () => width ?? panel.current?.getBoundingClientRect().width ?? 340;
 
   const endDrag = useCallback(
     (commit: boolean) => {
