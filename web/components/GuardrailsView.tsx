@@ -72,7 +72,7 @@ const GUARDS: { name: string; stops: string; how: string; tests: number[]; none?
   { name: '指引只画在卡片上', stops: '模型复述走样、在指引上加话', how: '工具只告诉模型「指引已经显示」，原文不交给模型', tests: [5, 10, 26] },
   { name: '空回答兜底', stops: '模型只调了工具、一句话都没写', how: '模型没写话时，程序补一句固定的说明', tests: [7, 30] },
   { name: '最多 5 轮', stops: '反复调用工具停不下来', how: '到了上限告诉用户这次没能完成，请稍后再试或联系客服', tests: [], none: '还没有专门的用例' },
-  { name: '线上用量上限', stops: '演示被刷、费用失控', how: '每位访客 10 句，每天总预算 $0.5，超过就停', tests: [], none: '线上配置，没有用例' },
+  { name: '线上用量上限', stops: '演示被刷、费用失控', how: '每位访客每天 10 句，全站每天总预算 $0.5，超过就停', tests: [], none: '线上配置，没有用例' },
 ];
 
 const PROMPT_ONLY: { rule: string; risk: string; tests: number[] }[] = [

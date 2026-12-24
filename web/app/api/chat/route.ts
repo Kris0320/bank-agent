@@ -56,7 +56,7 @@ export async function POST(request: Request) {
         {
           error:
             limit.reason === 'visitor'
-              ? '这个演示每位访客最多问 10 句，已经用完了。可以看 GitHub 上的测试记录。'
+              ? '今天的 10 句已经用完，明天再来。可以先看 GitHub 上的测试记录。'
               : '今天的演示额度已经用完，明天再来试试。可以先看 GitHub 上的测试记录。',
         },
         { status: 429 },

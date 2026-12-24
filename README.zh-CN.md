@@ -15,7 +15,7 @@
 **在线演示：[bank-agent.wuqihang.com](https://bank-agent.wuqihang.com)**，一共六页：
 
 - **概览**：解决什么问题、给谁用、做什么和不做什么、什么时候交给人、关键决定和已知问题。每一行都链到证明它的测试。
-- **调试台**（[#live](https://bank-agent.wuqihang.com/#live)）：和 Agent 对话，真实调用 Claude（每位访客 10 句）。右边的后台面板一步步显示程序和 Claude 做了什么、程序拦下了什么、加上了什么。
+- **调试台**（[#live](https://bank-agent.wuqihang.com/#live)）：和 Agent 对话，真实调用 Claude（每位访客每天 10 句）。右边的后台面板一步步显示程序和 Claude 做了什么、程序拦下了什么、加上了什么。
 - **场景演示**：工单发出去以后银行系统出故障：被拒绝、没有回应、回应丢了。对话是写好的，只模拟银行的回应；工单的确认、提交和核实是真实的服务端程序。
 - **权限与护栏**（[#guardrails](https://bank-agent.wuqihang.com/#guardrails)）：每个动作谁能做、靠什么保证，程序每次都执行的检查，以及还只靠提示词的规则。
 - **测试评估**：44 条测试用例和六次完整运行，每一版的每条回答都能看。

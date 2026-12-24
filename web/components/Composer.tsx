@@ -257,7 +257,7 @@ export function Composer({
               if (canSend) onSend(value);
             }
           }}
-          placeholder={locked ? '这个演示的提问次数用完了' : '输入问题，例如：T1003 失败了怎么办？Shift + Enter 换行'}
+          placeholder={locked ? '今天的提问次数用完了，明天再来' : '输入问题，例如：T1003 失败了怎么办？Shift + Enter 换行'}
           className="block w-full resize-none bg-transparent px-4 pt-3.5 text-[15px] leading-[24px] text-ink placeholder:text-ink/45 focus:outline-none disabled:cursor-not-allowed"
         />
         <div className="flex items-center justify-between gap-2 px-2.5 pb-2.5 pt-1">
@@ -1175,7 +1175,7 @@ export function Composer({
                   if (canSend) onSend(value);
                 }
               }}
-              placeholder={locked ? '这个演示的提问次数用完了' : '输入问题，例如：T1003 失败了怎么办？Shift + Enter 换行'}
+              placeholder={locked ? '今天的提问次数用完了，明天再来' : '输入问题，例如：T1003 失败了怎么办？Shift + Enter 换行'}
               className="block w-full resize-none bg-transparent px-4 pt-3.5 text-[15px] leading-[24px] text-ink placeholder:text-ink/40 focus:outline-none disabled:cursor-not-allowed"
             />
             <div className="flex items-center justify-between gap-2 px-3 pb-3 pt-1">
