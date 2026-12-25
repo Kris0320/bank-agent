@@ -6,6 +6,18 @@ export const metadata: Metadata = {
   title: 'Bank Agent 控制台 · 银行交易助手调试与评测',
   description: '独立项目，全部使用模拟数据。',
   applicationName: 'Bank Agent',
+  // 分享链接时显示的标题和图：public/og.png，1200 × 630
+  metadataBase: new URL('https://bank-agent.wuqihang.com'),
+  openGraph: {
+    type: 'website',
+    siteName: 'Bank Agent',
+    title: 'Bank Agent 控制台 · 银行交易助手调试与评测',
+    description: '独立项目，全部使用模拟数据。',
+    url: '/',
+    locale: 'zh_CN',
+    images: [{ url: '/og.png', width: 1200, height: 630, alt: 'Bank Agent：银行客服 Agent 原型' }],
+  },
+  twitter: { card: 'summary_large_image' },
   appleWebApp: {
     capable: true,
     title: 'Bank Agent',
